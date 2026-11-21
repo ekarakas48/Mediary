@@ -1,0 +1,91 @@
+USE mediary_db;
+
+CREATE TABLE IF NOT EXISTS app_user (
+  user_id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  username VARCHAR(50) NOT NULL UNIQUE,
+  email VARCHAR(255) NOT NULL UNIQUE,
+  password_hash VARCHAR(255) NOT NULL,
+  role ENUM('Admin','Standard') NOT NULL DEFAULT 'Standard',
+  registration_date DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS media (
+  media_id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  title VARCHAR(255) NOT NULL,
+  release_year SMALLINT UNSIGNED,
+  genre VARCHAR(80),
+  summary TEXT,
+  average_rating DECIMAL(4,2) NOT NULL DEFAULT 0.00,
+  total_vote_count INT UNSIGNED NOT NULL DEFAULT 0,
+  media_type ENUM('Movie','TV_Show','Book') NOT NULL,
+  CONSTRAINT chk_average_rating CHECK (average_rating BETWEEN 0 AND 10)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS movie (
+  media_id BIGINT UNSIGNED PRIMARY KEY,
+  duration_minutes INT UNSIGNED NOT NULL,
+  director VARCHAR(255) NOT NULL,
+  CONSTRAINT chk_movie_duration CHECK (duration_minutes > 0),
+  CONSTRAINT fk_movie_media FOREIGN KEY (media_id) REFERENCES media(media_id) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS tv_show (
+  media_id BIGINT UNSIGNED PRIMARY KEY,
+  season_count INT UNSIGNED NOT NULL,
+  episode_count INT UNSIGNED NOT NULL,
+  CONSTRAINT chk_season_count CHECK (season_count > 0),
+  CONSTRAINT chk_episode_count CHECK (episode_count > 0),
+  CONSTRAINT fk_tv_media FOREIGN KEY (media_id) REFERENCES media(media_id) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS book (
+  media_id BIGINT UNSIGNED PRIMARY KEY,
+  page_count INT UNSIGNED NOT NULL,
+  author VARCHAR(255) NOT NULL,
+  publisher VARCHAR(255),
+  CONSTRAINT chk_page_count CHECK (page_count > 0),
+  CONSTRAINT fk_book_media FOREIGN KEY (media_id) REFERENCES media(media_id) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS review (
+  review_id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  user_id BIGINT UNSIGNED NOT NULL,
+  media_id BIGINT UNSIGNED NOT NULL,
+  rating TINYINT UNSIGNED NULL,
+  review_text TEXT,
+  status ENUM('Finished','In_Progress','Plan_to_Watch','Plan_to_Read') NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_review_user_media (user_id,media_id),
+  CONSTRAINT chk_rating CHECK (rating IS NULL OR rating BETWEEN 1 AND 10),
+  CONSTRAINT fk_review_user FOREIGN KEY (user_id) REFERENCES app_user(user_id) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT fk_review_media FOREIGN KEY (media_id) REFERENCES media(media_id) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS custom_list (
+  list_id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  user_id BIGINT UNSIGNED NOT NULL,
+  list_name VARCHAR(150) NOT NULL,
+  description TEXT,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_list_user FOREIGN KEY (user_id) REFERENCES app_user(user_id) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS list_item (
+  list_id BIGINT UNSIGNED NOT NULL,
+  media_id BIGINT UNSIGNED NOT NULL,
+  added_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (list_id, media_id),
+  CONSTRAINT fk_item_list FOREIGN KEY (list_id) REFERENCES custom_list(list_id) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT fk_item_media FOREIGN KEY (media_id) REFERENCES media(media_id) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB;
+
+
+SELECT
+    TABLE_NAME,
+    COLUMN_NAME,
+    REFERENCED_TABLE_NAME,
+    REFERENCED_COLUMN_NAME
+FROM information_schema.KEY_COLUMN_USAGE
+WHERE TABLE_SCHEMA = 'mediary_db'
+  AND REFERENCED_TABLE_NAME IS NOT NULL
+ORDER BY TABLE_NAME, COLUMN_NAME;
