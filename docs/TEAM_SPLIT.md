@@ -1,41 +1,62 @@
-# Mediary — parallel work agreement
+# Mediary – Team Responsibilities (v2.0)
 
-## Shared contract (freeze before branching)
-- DB schema: `database/01_schema.sql` (one canonical source; schema changes need teammate review).
-- Java package: `com.mediary`. Endpoint prefix `/api`.
-- IDs: MySQL `BIGINT UNSIGNED`; Java `Long`.
-- Each developer runs MySQL locally with identical schema; no shared development database.
-- Avoid editing each other's packages. Do not place features in `common/` without coordination.
+## Team Members
+- Ece Karakaş
+- İdil Tolunay
 
-## Ece — branch `feature/ece-interactions`
-- Packages: `user/`, `review/`, `customlist/`.
-- Register/login, user library, reviews + transactional rating aggregates, custom lists, own views and analytical queries.
-- Files: `database/ece_*.sql`, `docs/ece_*.md`.
-- Security: password hashes; ownership checks on all user resources; do not treat a provided user_id as authentication.
+## Ece – User Interactions
 
-## İdil — branch `feature/idil-catalog`
-- Packages: `media/`, `admin/`.
-- Catalog search/filter, media detail, subtype CRUD, admin authorization, catalog views and analytical queries.
-- Files: `database/idil_*.sql`, `docs/idil_*.md`.
-- Catalog inserts/deletes must keep MEDIA and exactly one subtype consistent within a transaction.
+### Backend & Frontend
+- User Registration
+- Login / Logout
+- Session Management
+- Review & Rating CRUD
+- Personal Library
+- Public Reviews API
 
-## Integration contract
-- Ece may call GET `/api/media` (existing) and GET `/api/media/{mediaId}` (İdil to implement).
-- İdil may use user identity exposed by a shared authentication mechanism; coordinate this contract early.
-- Review statuses: `Finished`, `In_Progress`, `Plan_to_Watch`, `Plan_to_Read`.
-- Rating is nullable for planned/in-progress records; media average and vote count include **only non-null** ratings.
-- On review insert/update/delete, recompute aggregates transactionally; updating a rating is not another vote.
-- `average_rating` stored redundantly as required by the interim report; document consistency approach.
+### Database
+- Review transactions
+- User and Review bulk data generation
+- 3 analytical SQL queries
+- 1 database view
+- Review-related index performance analysis
 
-## Git workflow
-1. One person creates a GitHub repository and pushes `main`.
-2. Both clone and branch from `main`.
-3. Open pull requests for features; do not commit directly to `main` after setup.
-4. Review schema/API changes together; merge one branch at a time and smoke-test `/api/health`.
+## İdil – Media Catalog & Lists
 
-## Remaining course requirements (not implemented in starter)
-- 1NF–BCNF justification, additional indexes, views, database GRANT/REVOKE role demo.
-- Bulk-load >=250,000 synthetic records in main transaction table(s).
-- >=5 complex analytical queries (3+ table JOIN / subquery / GROUP BY/HAVING / window functions).
-- EXPLAIN ANALYZE before-vs-after index comparisons and report of timings/plans.
-- Secure auth/session, full application screens, transactions with rollback tests, final demo/report.
+### Backend & Frontend
+- Media Catalog
+- Search & Filtering
+- Media Detail Pages
+- Admin Panel
+- Media CRUD
+- Custom Lists CRUD
+- List Items Management
+
+### Database
+- Media and List bulk data generation
+- 2 analytical SQL queries
+- 1 database view
+- Media/List-related index performance analysis
+- Media CRUD transactions
+
+## Shared Responsibilities
+- Database normalization (1NF, 2NF, 3NF, BCNF)
+- Database constraints and referential integrity
+- Database-level roles and permissions (GRANT/REVOKE)
+- Database schema consistency
+- Integration testing
+- Final report
+- Demo preparation
+
+## Git Workflow
+- `main`: Shared stable version
+- `feature/ece-interactions`: Ece's development branch
+- `feature/idil-catalog`: İdil's development branch
+
+All feature development must happen on the assigned branch.
+
+Changes to shared files such as `01_schema.sql`,
+`pom.xml`, and `API_CONTRACT.md` must be coordinated.
+
+## Final Deadline
+December 3, 2026 – 23:59
