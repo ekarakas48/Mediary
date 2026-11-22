@@ -489,6 +489,32 @@
             font-size: 0.72rem;
             font-weight: 700;
         }
+
+        .header-search-form {
+            flex: 1 1 220px;
+            max-width: 320px;
+        }
+
+        .header-search-input {
+            background-color: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-primary);
+            border-radius: 999px;
+            font-size: 0.86rem;
+            padding: 0.44rem 0.95rem 0.44rem 2.35rem;
+            transition: border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
+        }
+
+        .header-search-input::placeholder {
+            color: #7b8a9f;
+        }
+
+        .header-search-input:focus {
+            background-color: #141a24;
+            color: #fff;
+            border-color: rgba(0, 224, 84, 0.65);
+            box-shadow: 0 0 0 3px rgba(0, 224, 84, 0.14);
+        }
     </style>
 </head>
 <body>
@@ -503,6 +529,12 @@
             <button type="button" class="header-nav-link type-chip" data-type="TV_Show">TV Shows</button>
             <button type="button" class="header-nav-link type-chip" data-type="Book">Books</button>
         </div>
+        <form id="headerSearchForm" class="header-search-form" role="search">
+            <div class="search-pill-wrap">
+                <span class="search-pill-icon" aria-hidden="true">&#128269;</span>
+                <input type="search" class="form-control header-search-input" id="search" name="q" placeholder="Search titles..." aria-label="Search titles">
+            </div>
+        </form>
         <div class="d-flex align-items-center gap-2" id="authNav">
             <a class="btn-pill-ghost" href="/login">Sign in</a>
             <a class="btn-pill-accent" href="/register">Create account</a>
@@ -524,18 +556,20 @@
     <section class="filter-panel">
         <form id="catalogFilterForm" novalidate>
             <div class="row g-3 align-items-end">
-                <div class="col-md-5 col-lg-4">
-                    <label for="search" class="form-label filter-label">Search Title</label>
-                    <div class="search-pill-wrap">
-                        <span class="search-pill-icon" aria-hidden="true">&#128269;</span>
-                        <input type="text" class="form-control mediary-input search-pill-input" id="search" name="q" placeholder="Inception, Dune, Breaking Bad...">
-                    </div>
+                <div class="col-6 col-md-3" id="formatFilterCol">
+                    <label for="allFormatFilter" class="form-label filter-label">Format</label>
+                    <select class="form-select mediary-select" id="allFormatFilter" name="media_type">
+                        <option value="">All Formats</option>
+                        <option value="Movie">Films</option>
+                        <option value="TV_Show">TV Shows</option>
+                        <option value="Book">Books</option>
+                    </select>
                 </div>
-                <div class="col-6 col-md-4 col-lg-3">
+                <div class="col-6 col-md" id="genreFilterCol">
                     <label for="genre" class="form-label filter-label">Genre</label>
                     <input type="text" class="form-control mediary-input" id="genre" name="genre" placeholder="Sci-Fi, Drama, Noir...">
                 </div>
-                <div class="col-6 col-md-3 col-lg-2">
+                <div class="col-6 col-md-3">
                     <label for="sort" class="form-label filter-label">Sort Order</label>
                     <select class="form-select mediary-select" id="sort" name="sort">
                         <option value="title_asc">Title (A → Z)</option>
@@ -544,8 +578,8 @@
                         <option value="rating_desc">Rating (Highest)</option>
                     </select>
                 </div>
-                <div class="col-lg-3 d-flex gap-2">
-                    <button type="submit" class="btn-pill-accent flex-grow-1 py-2" id="applyFiltersBtn">Apply</button>
+                <div class="col-12 col-md-auto d-flex gap-2 ms-md-auto">
+                    <button type="submit" class="btn-pill-accent px-4 py-2" id="applyFiltersBtn">Apply</button>
                     <button type="button" class="btn-extra-toggle" id="toggleExtraFiltersBtn" aria-expanded="false" aria-controls="extraFiltersDrawer">
                         + Filters<span id="extraFilterCount" class="extra-count-pill d-none">0</span>
                     </button>
@@ -594,9 +628,12 @@
     const csrfHeader = /*[[${_csrf != null ? _csrf.headerName : 'X-CSRF-TOKEN'}]]*/ "X-CSRF-TOKEN";
 
     const form = document.getElementById("catalogFilterForm");
+    const headerSearchForm = document.getElementById("headerSearchForm");
     const resultsRoot = document.getElementById("results");
     const resultsHeading = document.getElementById("resultsHeading");
     const searchInput = document.getElementById("search");
+    const formatFilterCol = document.getElementById("formatFilterCol");
+    const allFormatFilter = document.getElementById("allFormatFilter");
     const errorAlert = document.getElementById("errorAlert");
     const resultCount = document.getElementById("resultCount");
     const resetBtn = document.getElementById("resetFiltersBtn");
@@ -608,10 +645,10 @@
     let activeMediaType = "";
 
     const tabMeta = {
-        "": { heading: "In The Catalog", placeholder: "Inception, Dune, Breaking Bad..." },
-        "Movie": { heading: "Films", placeholder: "Search films by title..." },
-        "TV_Show": { heading: "TV Shows", placeholder: "Search TV shows by title..." },
-        "Book": { heading: "Books", placeholder: "Search books by title..." }
+        "": { heading: "In The Catalog", placeholder: "Search titles..." },
+        "Movie": { heading: "Films", placeholder: "Search films..." },
+        "TV_Show": { heading: "TV Shows", placeholder: "Search TV shows..." },
+        "Book": { heading: "Books", placeholder: "Search books..." }
     };
 
     function syncActiveTab(selectedValue) {
@@ -622,6 +659,14 @@
         const meta = tabMeta[selectedValue] || tabMeta[""];
         resultsHeading.textContent = meta.heading;
         searchInput.placeholder = meta.placeholder;
+
+        // Format filter is ONLY accessible on the ALL tab; locked to active tab otherwise.
+        const isAllTab = selectedValue === "";
+        formatFilterCol.classList.toggle("d-none", !isAllTab);
+        allFormatFilter.disabled = !isAllTab;
+        if (!isAllTab) {
+            allFormatFilter.value = "";
+        }
     }
 
     function updateExtraFilterBadge() {
@@ -641,9 +686,10 @@
 
     function buildQueryParams() {
         const params = new URLSearchParams();
+        const effectiveMediaType = activeMediaType !== "" ? activeMediaType : allFormatFilter.value;
         const fields = [
             ["q", searchInput.value],
-            ["media_type", activeMediaType],
+            ["media_type", effectiveMediaType],
             ["genre", document.getElementById("genre").value],
             ["year_from", document.getElementById("yearFrom").value],
             ["year_to", document.getElementById("yearTo").value],
@@ -855,6 +901,15 @@
         document.getElementById(id).addEventListener("change", updateExtraFilterBadge);
     }
 
+    headerSearchForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        loadMedia();
+    });
+
+    searchInput.addEventListener("search", () => {
+        loadMedia();
+    });
+
     form.addEventListener("submit", (event) => {
         event.preventDefault();
         updateExtraFilterBadge();
@@ -863,6 +918,8 @@
 
     resetBtn.addEventListener("click", () => {
         form.reset();
+        searchInput.value = "";
+        allFormatFilter.value = "";
         document.getElementById("limit").value = "50";
         document.getElementById("sort").value = "title_asc";
         updateExtraFilterBadge();
