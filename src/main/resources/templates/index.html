@@ -1,15 +1,290 @@
 <!doctype html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Mediary</title>
-<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"></head>
-<body class="bg-light"><main class="container py-5"><h1>Mediary</h1><p class="text-muted">Movies · TV Shows · Books</p>
-<div class="input-group my-4"><input class="form-control" id="search" placeholder="Search media"><button class="btn btn-dark" onclick="loadMedia()">Search</button></div>
-<div id="results" class="row g-3"></div></main>
-<script>
-async function loadMedia(){const q=document.querySelector('#search').value;const root=document.querySelector('#results');
-try{const response=await fetch('/api/media?q='+encodeURIComponent(q));if(!response.ok)throw new Error('Request failed');const data=await response.json();root.replaceChildren();
-if(!data.length){root.textContent='No media yet. Add demo data using database/02_sample_data.sql.';return;}
-for(const item of data){const col=document.createElement('div');col.className='col-md-4';const card=document.createElement('div');card.className='card p-3 h-100';const title=document.createElement('h5');title.textContent=item.title;const info=document.createElement('p');info.className='mb-0 text-muted';info.textContent=item.media_type+' · '+item.release_year+' · '+item.genre;card.append(title,info);col.append(card);root.append(col);}}
-catch(e){root.textContent='Database or server unavailable: '+e.message;}}
-loadMedia();
-</script></body></html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Mediary — Catalog &amp; Explore</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            background-color: #f8f9fa;
+        }
+        .media-card {
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+        .media-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.08);
+        }
+        .rating-pill {
+            font-variant-numeric: tabular-nums;
+        }
+    </style>
+</head>
+<body>
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+    <div class="container">
+        <a class="navbar-brand fw-semibold" href="/">Mediary</a>
+        <div class="d-flex align-items-center gap-2 ms-auto" id="authNav">
+            <a class="btn btn-outline-light btn-sm" href="/login">Login</a>
+            <a class="btn btn-light btn-sm" href="/register">Register</a>
+        </div>
+    </div>
+</nav>
+
+<main class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-end mb-3 gap-2">
+        <div>
+            <h1 class="h2 mb-1">Explore Catalog</h1>
+            <p class="text-muted mb-0">Movies · TV Shows · Books</p>
+        </div>
+        <span id="resultCount" class="badge text-bg-secondary fs-6">Loading...</span>
+    </div>
+
+    <section class="card shadow-sm border-0 mb-4">
+        <div class="card-body">
+            <form id="catalogFilterForm" novalidate>
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label for="search" class="form-label small fw-semibold">Title Search</label>
+                        <input type="text" class="form-control" id="search" name="q" placeholder="Search by title...">
+                    </div>
+                    <div class="col-md-2">
+                        <label for="mediaType" class="form-label small fw-semibold">Media Type</label>
+                        <select class="form-select" id="mediaType" name="media_type">
+                            <option value="">All Types</option>
+                            <option value="Movie">Movie</option>
+                            <option value="TV_Show">TV Show</option>
+                            <option value="Book">Book</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label for="genre" class="form-label small fw-semibold">Genre</label>
+                        <input type="text" class="form-control" id="genre" name="genre" placeholder="e.g. Sci-Fi, Drama">
+                    </div>
+                    <div class="col-md-3">
+                        <label for="sort" class="form-label small fw-semibold">Sort By</label>
+                        <select class="form-select" id="sort" name="sort">
+                            <option value="title_asc">Title (A–Z)</option>
+                            <option value="title_desc">Title (Z–A)</option>
+                            <option value="year_desc">Release Year (Newest)</option>
+                            <option value="rating_desc">Rating (Highest)</option>
+                        </select>
+                    </div>
+                    <div class="col-sm-6 col-md-2">
+                        <label for="yearFrom" class="form-label small fw-semibold">Year From</label>
+                        <input type="number" class="form-control" id="yearFrom" name="year_from" min="1" max="9999" placeholder="e.g. 1990">
+                    </div>
+                    <div class="col-sm-6 col-md-2">
+                        <label for="yearTo" class="form-label small fw-semibold">Year To</label>
+                        <input type="number" class="form-control" id="yearTo" name="year_to" min="1" max="9999" placeholder="e.g. 2026">
+                    </div>
+                    <div class="col-sm-6 col-md-2">
+                        <label for="minRating" class="form-label small fw-semibold">Min Rating (0–10)</label>
+                        <input type="number" class="form-control" id="minRating" name="min_rating" min="0" max="10" step="0.5" placeholder="0.0">
+                    </div>
+                    <div class="col-sm-6 col-md-2">
+                        <label for="limit" class="form-label small fw-semibold">Limit</label>
+                        <select class="form-select" id="limit" name="limit">
+                            <option value="10">10</option>
+                            <option value="25">25</option>
+                            <option value="50" selected>50</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4 d-flex align-items-end gap-2">
+                        <button type="submit" class="btn btn-dark flex-grow-1" id="applyFiltersBtn">Apply Filters</button>
+                        <button type="button" class="btn btn-outline-secondary" id="resetFiltersBtn">Reset</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </section>
+
+    <div id="errorAlert" class="alert alert-danger d-none" role="alert"></div>
+    <div id="results" class="row g-3"></div>
+</main>
+
+<script th:inline="javascript">
+    const csrfToken = /*[[${_csrf != null ? _csrf.token : ''}]]*/ "";
+    const csrfHeader = /*[[${_csrf != null ? _csrf.headerName : 'X-CSRF-TOKEN'}]]*/ "X-CSRF-TOKEN";
+
+    const form = document.getElementById("catalogFilterForm");
+    const resultsRoot = document.getElementById("results");
+    const errorAlert = document.getElementById("errorAlert");
+    const resultCount = document.getElementById("resultCount");
+    const resetBtn = document.getElementById("resetFiltersBtn");
+
+    function buildQueryParams() {
+        const params = new URLSearchParams();
+        const fields = [
+            ["q", document.getElementById("search").value],
+            ["media_type", document.getElementById("mediaType").value],
+            ["genre", document.getElementById("genre").value],
+            ["year_from", document.getElementById("yearFrom").value],
+            ["year_to", document.getElementById("yearTo").value],
+            ["min_rating", document.getElementById("minRating").value],
+            ["sort", document.getElementById("sort").value],
+            ["limit", document.getElementById("limit").value]
+        ];
+
+        for (const [key, raw] of fields) {
+            const trimmed = raw.trim();
+            if (trimmed !== "") {
+                params.set(key, trimmed);
+            }
+        }
+        return params;
+    }
+
+    function formatTypeLabel(mediaType) {
+        if (mediaType === "TV_Show") return "TV Show";
+        return mediaType || "Unknown";
+    }
+
+    function badgeClassForType(mediaType) {
+        if (mediaType === "Movie") return "text-bg-primary";
+        if (mediaType === "TV_Show") return "text-bg-success";
+        if (mediaType === "Book") return "text-bg-warning";
+        return "text-bg-secondary";
+    }
+
+    function showError(message) {
+        errorAlert.textContent = message;
+        errorAlert.classList.remove("d-none");
+    }
+
+    function clearError() {
+        errorAlert.textContent = "";
+        errorAlert.classList.add("d-none");
+    }
+
+    function renderMediaList(items) {
+        resultsRoot.replaceChildren();
+        resultCount.textContent = items.length === 1 ? "1 item" : items.length + " items";
+
+        if (!items.length) {
+            const col = document.createElement("div");
+            col.className = "col-12";
+            const box = document.createElement("div");
+            box.className = "alert alert-light border text-center py-4 mb-0";
+            box.textContent = "No media matched your filters. Try adjusting or resetting your search.";
+            col.append(box);
+            resultsRoot.append(col);
+            return;
+        }
+
+        for (const item of items) {
+            const col = document.createElement("div");
+            col.className = "col-sm-6 col-lg-4";
+
+            const card = document.createElement("div");
+            card.className = "card media-card border-0 shadow-sm h-100";
+
+            const body = document.createElement("div");
+            body.className = "card-body d-flex flex-column";
+
+            const header = document.createElement("div");
+            header.className = "d-flex justify-content-between align-items-start gap-2 mb-2";
+
+            const typeBadge = document.createElement("span");
+            typeBadge.className = "badge " + badgeClassForType(item.media_type);
+            typeBadge.textContent = formatTypeLabel(item.media_type);
+
+            const ratingNum = Number(item.average_rating ?? 0);
+            const ratingBadge = document.createElement("span");
+            ratingBadge.className = "badge text-bg-light border rating-pill";
+            ratingBadge.textContent = ratingNum > 0
+                ? "\u2605 " + ratingNum.toFixed(2) + " / 10"
+                : "Unrated";
+
+            header.append(typeBadge, ratingBadge);
+
+            const title = document.createElement("h2");
+            title.className = "h5 card-title mb-2";
+            title.textContent = item.title;
+
+            const meta = document.createElement("p");
+            meta.className = "card-text text-muted small mb-0 mt-auto";
+            const yearText = item.release_year != null ? String(item.release_year) : "Unknown year";
+            const genreText = item.genre || "Unspecified genre";
+            meta.textContent = yearText + " \u00B7 " + genreText;
+
+            body.append(header, title, meta);
+            card.append(body);
+            col.append(card);
+            resultsRoot.append(col);
+        }
+    }
+
+    async function loadMedia() {
+        clearError();
+        const params = buildQueryParams();
+        const url = "/api/media" + (params.toString() ? "?" + params.toString() : "");
+
+        try {
+            const response = await fetch(url, { credentials: "same-origin" });
+            const payload = await response.json();
+
+            if (!response.ok) {
+                resultCount.textContent = "0 items";
+                resultsRoot.replaceChildren();
+                showError(payload.message || "Invalid filter parameters.");
+                return;
+            }
+
+            renderMediaList(payload);
+        } catch (err) {
+            resultCount.textContent = "Error";
+            resultsRoot.replaceChildren();
+            showError("Database or server unavailable: " + err.message);
+        }
+    }
+
+    async function loadAuthNav() {
+        try {
+            const response = await fetch("/api/auth/me", { credentials: "same-origin" });
+            if (!response.ok) return;
+            const user = await response.json();
+            const nav = document.getElementById("authNav");
+            nav.replaceChildren();
+
+            const label = document.createElement("span");
+            label.className = "navbar-text text-light small me-2";
+            label.textContent = user.username + " (" + user.role + ")";
+
+            const logoutBtn = document.createElement("button");
+            logoutBtn.type = "button";
+            logoutBtn.className = "btn btn-outline-light btn-sm";
+            logoutBtn.textContent = "Logout";
+            logoutBtn.addEventListener("click", async () => {
+                await fetch("/api/auth/logout", {
+                    method: "POST",
+                    credentials: "same-origin",
+                    headers: csrfToken ? { [csrfHeader]: csrfToken } : {}
+                });
+                window.location.reload();
+            });
+
+            nav.append(label, logoutBtn);
+        } catch (_) {
+            // Keep default Login/Register links when unauthenticated.
+        }
+    }
+
+    form.addEventListener("submit", (event) => {
+        event.preventDefault();
+        loadMedia();
+    });
+
+    resetBtn.addEventListener("click", () => {
+        form.reset();
+        document.getElementById("limit").value = "50";
+        document.getElementById("sort").value = "title_asc";
+        loadMedia();
+    });
+
+    loadAuthNav();
+    loadMedia();
+</script>
+</body>
+</html>

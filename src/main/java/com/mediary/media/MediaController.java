@@ -1,27 +1,68 @@
 package com.mediary.media;
 
-import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
 @RestController
 @RequestMapping("/api/media")
 public class MediaController {
-    private final JdbcTemplate jdbc;
-    public MediaController(JdbcTemplate jdbc) { this.jdbc = jdbc; }
+    private final MediaService mediaService;
+
+    public MediaController(MediaService mediaService) {
+        this.mediaService = mediaService;
+    }
 
     @GetMapping
-    public List<Map<String, Object>> list(@RequestParam(defaultValue = "") String q) {
-        return jdbc.queryForList("""
-            SELECT media_id, title, release_year, genre, media_type, average_rating
-            FROM media
-            WHERE title LIKE ?
-            ORDER BY title
-            LIMIT 50
-            """, "%" + q + "%");
+    public List<Map<String, Object>> list(
+            @RequestParam(name = "q", required = false) String q,
+            @RequestParam(name = "media_type", required = false) String mediaType,
+            @RequestParam(name = "genre", required = false) String genre,
+            @RequestParam(name = "year_from", required = false) Integer yearFrom,
+            @RequestParam(name = "year_to", required = false) Integer yearTo,
+            @RequestParam(name = "min_rating", required = false) BigDecimal minRating,
+            @RequestParam(name = "sort", required = false) String sort,
+            @RequestParam(name = "limit", required = false) Integer limit
+    ) {
+        return mediaService.searchMedia(
+                q,
+                mediaType,
+                genre,
+                yearFrom,
+                yearTo,
+                minRating,
+                sort,
+                limit
+        );
+    }
+
+    @ExceptionHandler(MediaValidationException.class)
+    public ResponseEntity<Map<String, String>> handleValidationException(MediaValidationException ex) {
+        return ResponseEntity
+                .status(HttpStatus.BAD_REQUEST)
+                .body(Map.of(
+                        "error", "VALIDATION_ERROR",
+                        "message", ex.getMessage()
+                ));
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<Map<String, String>> handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
+        String paramName = ex.getName() != null ? ex.getName() : "parameter";
+        return ResponseEntity
+                .status(HttpStatus.BAD_REQUEST)
+                .body(Map.of(
+                        "error", "VALIDATION_ERROR",
+                        "message", "Invalid value for parameter: " + paramName
+                ));
     }
 }
