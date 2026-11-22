@@ -31,7 +31,15 @@ public class MediaController {
             @RequestParam(name = "year_to", required = false) Integer yearTo,
             @RequestParam(name = "min_rating", required = false) BigDecimal minRating,
             @RequestParam(name = "sort", required = false) String sort,
-            @RequestParam(name = "limit", required = false) Integer limit
+            @RequestParam(name = "limit", required = false) Integer limit,
+            @RequestParam(name = "director", required = false) String director,
+            @RequestParam(name = "min_duration", required = false) Integer minDuration,
+            @RequestParam(name = "max_duration", required = false) Integer maxDuration,
+            @RequestParam(name = "min_seasons", required = false) Integer minSeasons,
+            @RequestParam(name = "author", required = false) String author,
+            @RequestParam(name = "publisher", required = false) String publisher,
+            @RequestParam(name = "min_pages", required = false) Integer minPages,
+            @RequestParam(name = "max_pages", required = false) Integer maxPages
     ) {
         return mediaService.searchMedia(
                 q,
@@ -41,8 +49,23 @@ public class MediaController {
                 yearTo,
                 minRating,
                 sort,
-                limit
+                limit,
+                director,
+                minDuration,
+                maxDuration,
+                minSeasons,
+                author,
+                publisher,
+                minPages,
+                maxPages
         );
+    }
+
+    @GetMapping("/filters")
+    public Map<String, Object> filterOptions(
+            @RequestParam(name = "media_type", required = false) String mediaType
+    ) {
+        return mediaService.getFilterOptions(mediaType);
     }
 
     @ExceptionHandler(MediaValidationException.class)

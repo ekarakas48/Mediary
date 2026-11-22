@@ -30,9 +30,9 @@
         body {
             background-color: var(--bg-canvas);
             background-image:
-                radial-gradient(ellipse 75% 45% at 15% -5%, rgba(0, 224, 84, 0.10), transparent 60%),
-                radial-gradient(ellipse 65% 40% at 88% 0%, rgba(64, 188, 244, 0.09), transparent 55%),
-                radial-gradient(ellipse 50% 35% at 50% 100%, rgba(255, 128, 0, 0.06), transparent 60%);
+                radial-gradient(ellipse 75% 45% at 15% -5%, rgba(0, 224, 84, 0.09), transparent 60%),
+                radial-gradient(ellipse 65% 40% at 88% 0%, rgba(64, 188, 244, 0.08), transparent 55%),
+                radial-gradient(ellipse 50% 35% at 50% 100%, rgba(255, 128, 0, 0.05), transparent 60%);
             color: var(--text-primary);
             font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
             min-height: 100vh;
@@ -46,7 +46,7 @@
             inset: 0;
             pointer-events: none;
             z-index: 9999;
-            opacity: 0.03;
+            opacity: 0.028;
             background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
         }
 
@@ -54,8 +54,8 @@
         .mediary-nav {
             position: sticky;
             top: 0;
-            z-index: 100;
-            background: rgba(12, 15, 20, 0.78);
+            z-index: 200;
+            background: rgba(12, 15, 20, 0.84);
             backdrop-filter: blur(16px);
             -webkit-backdrop-filter: blur(16px);
             border-bottom: 1px solid var(--border-subtle);
@@ -88,9 +88,9 @@
             color: var(--text-muted);
             border-radius: 999px;
             padding: 0.38rem 0.95rem;
-            font-size: 0.84rem;
+            font-size: 0.82rem;
             font-weight: 600;
-            letter-spacing: 0.04em;
+            letter-spacing: 0.06em;
             text-transform: uppercase;
             cursor: pointer;
             transition: color 0.18s ease, background-color 0.18s ease, border-color 0.18s ease;
@@ -112,11 +112,12 @@
             color: var(--text-primary);
             border-radius: 999px;
             padding: 0.38rem 1rem;
-            font-size: 0.85rem;
+            font-size: 0.84rem;
             font-weight: 500;
             background: transparent;
             transition: all 0.18s ease;
             text-decoration: none;
+            cursor: pointer;
         }
 
         .btn-pill-ghost:hover {
@@ -131,10 +132,11 @@
             border: none;
             border-radius: 999px;
             padding: 0.4rem 1.15rem;
-            font-size: 0.85rem;
+            font-size: 0.84rem;
             font-weight: 700;
             transition: transform 0.15s ease, filter 0.15s ease;
             text-decoration: none;
+            cursor: pointer;
         }
 
         .btn-pill-accent:hover {
@@ -143,26 +145,210 @@
             color: #08120c;
         }
 
-        /* Editorial Hero */
-        .hero-section {
-            padding: 2.75rem 0 1.75rem;
+        .user-chip {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--border-subtle);
+            border-radius: 999px;
+            padding: 0.32rem 0.85rem;
+            font-size: 0.82rem;
+            color: #dce4ee;
         }
 
-        .hero-kicker {
-            text-transform: uppercase;
-            letter-spacing: 0.18em;
+        /* Letterboxd-style BROWSE BY sub-header bar */
+        .browse-bar-wrap {
+            background: rgba(16, 20, 27, 0.92);
+            border-bottom: 1px solid var(--border-subtle);
+            position: relative;
+            z-index: 150;
+        }
+
+        .browse-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            padding: 0.85rem 0;
+        }
+
+        .browse-left {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .browse-label {
             font-size: 0.72rem;
             font-weight: 600;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            white-space: nowrap;
+        }
+
+        .browse-segments {
+            display: inline-flex;
+            flex-wrap: wrap;
+            align-items: stretch;
+            background: #141922;
+            border: 1px solid rgba(255, 255, 255, 0.13);
+            border-radius: 6px;
+        }
+
+        .browse-segment {
+            position: relative;
+        }
+
+        .browse-segment + .browse-segment {
+            border-left: 1px solid rgba(255, 255, 255, 0.10);
+        }
+
+        .browse-trigger {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.42rem;
+            background: transparent;
+            border: none;
+            color: #b4c2d4;
+            padding: 0.48rem 0.85rem;
+            font-size: 0.74rem;
+            font-weight: 600;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: background-color 0.15s ease, color 0.15s ease;
+            white-space: nowrap;
+        }
+
+        .browse-trigger:hover,
+        .browse-segment.open .browse-trigger {
+            background: rgba(255, 255, 255, 0.06);
+            color: #fff;
+        }
+
+        .browse-trigger.has-value {
             color: var(--accent-green);
-            margin-bottom: 0.6rem;
+        }
+
+        .browse-chevron {
+            font-size: 0.62rem;
+            opacity: 0.75;
+            transition: transform 0.15s ease;
+        }
+
+        .browse-segment.open .browse-chevron {
+            transform: rotate(180deg);
+        }
+
+        .browse-menu {
+            position: absolute;
+            top: calc(100% + 6px);
+            left: 0;
+            min-width: 195px;
+            max-height: 280px;
+            overflow-y: auto;
+            background: #171d28;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            border-radius: 10px;
+            padding: 0.35rem;
+            box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+            display: none;
+            z-index: 300;
+        }
+
+        .browse-segment.open .browse-menu {
+            display: block;
+        }
+
+        .browse-option {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+            text-align: left;
+            background: transparent;
+            border: none;
+            color: #cfd8e3;
+            padding: 0.45rem 0.7rem;
+            border-radius: 6px;
+            font-size: 0.84rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background-color 0.12s ease, color 0.12s ease;
+        }
+
+        .browse-option:hover {
+            background: rgba(255, 255, 255, 0.08);
+            color: #fff;
+        }
+
+        .browse-option.selected {
+            background: rgba(0, 224, 84, 0.14);
+            color: var(--accent-green);
+            font-weight: 600;
+        }
+
+        .browse-clear-btn {
+            background: transparent;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            color: var(--text-muted);
+            border-radius: 6px;
+            padding: 0.42rem 0.7rem;
+            font-size: 0.74rem;
+            font-weight: 600;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .browse-clear-btn:hover {
+            color: #fff;
+            border-color: rgba(255, 255, 255, 0.35);
+            background: rgba(255, 255, 255, 0.06);
+        }
+
+        /* Right side: FIND A FILM / SHOW / BOOK */
+        .find-form {
+            display: flex;
+            align-items: center;
+            gap: 0.65rem;
+        }
+
+        .find-input {
+            background: #e9eef5;
+            color: #11161f;
+            border: 1px solid transparent;
+            border-radius: 5px;
+            padding: 0.4rem 0.75rem;
+            font-size: 0.86rem;
+            font-weight: 500;
+            width: 210px;
+            transition: box-shadow 0.18s ease, background-color 0.18s ease;
+        }
+
+        .find-input::placeholder {
+            color: #6b7788;
+        }
+
+        .find-input:focus {
+            outline: none;
+            background: #ffffff;
+            box-shadow: 0 0 0 3px rgba(0, 224, 84, 0.35);
+        }
+
+        /* Editorial Hero */
+        .hero-section {
+            padding: 2.25rem 0 1rem;
         }
 
         .hero-title {
             font-family: 'Instrument Serif', Georgia, serif;
-            font-size: clamp(2.4rem, 5vw, 3.6rem);
+            font-size: clamp(2.2rem, 4.5vw, 3.35rem);
             line-height: 1.04;
             font-weight: 400;
-            margin-bottom: 0.65rem;
+            margin-bottom: 0.55rem;
             color: #fff;
         }
 
@@ -173,74 +359,8 @@
 
         .hero-sub {
             color: var(--text-muted);
-            font-size: 0.96rem;
+            font-size: 0.94rem;
             max-width: 540px;
-        }
-
-        /* Filter Glass Panel */
-        .filter-panel {
-            background: rgba(20, 25, 34, 0.82);
-            backdrop-filter: blur(12px);
-            border: 1px solid var(--border-subtle);
-            border-radius: 18px;
-            padding: 1.25rem 1.35rem;
-            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
-        }
-
-        .filter-label {
-            font-size: 0.72rem;
-            text-transform: uppercase;
-            letter-spacing: 0.1em;
-            color: var(--text-muted);
-            font-weight: 600;
-            margin-bottom: 0.4rem;
-        }
-
-        .mediary-input,
-        .mediary-select {
-            background-color: var(--bg-input);
-            border: 1px solid var(--border-subtle);
-            color: var(--text-primary);
-            border-radius: 10px;
-            font-size: 0.9rem;
-            padding: 0.55rem 0.85rem;
-            transition: border-color 0.18s ease, box-shadow 0.18s ease;
-        }
-
-        .mediary-input::placeholder {
-            color: #5c6a7d;
-        }
-
-        .mediary-input:focus,
-        .mediary-select:focus {
-            background-color: #121722;
-            color: #fff;
-            border-color: rgba(0, 224, 84, 0.65);
-            box-shadow: 0 0 0 3px rgba(0, 224, 84, 0.14);
-        }
-
-        .mediary-select option {
-            background: #141922;
-            color: #f4f6f9;
-        }
-
-        .search-pill-wrap {
-            position: relative;
-        }
-
-        .search-pill-icon {
-            position: absolute;
-            left: 0.95rem;
-            top: 50%;
-            transform: translateY(-50%);
-            color: var(--text-muted);
-            pointer-events: none;
-            font-size: 0.95rem;
-        }
-
-        .search-pill-input {
-            padding-left: 2.45rem;
-            border-radius: 999px;
         }
 
         /* Results header */
@@ -248,7 +368,7 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
-            margin: 1.75rem 0 1.1rem;
+            margin: 1.25rem 0 1.15rem;
             padding-bottom: 0.65rem;
             border-bottom: 1px solid var(--border-subtle);
         }
@@ -299,7 +419,6 @@
             overflow: hidden;
         }
 
-        /* Decorative subtle orbital circle inside poster */
         .poster-art::after {
             content: "";
             position: absolute;
@@ -415,7 +534,6 @@
         .art-book-1  { background: linear-gradient(135deg, #2d261a 0%, #6b5b3e 55%, #17140e 100%); }
         .art-book-2  { background: linear-gradient(135deg, #3a1f28 0%, #7d3c4e 55%, #1c1015 100%); }
 
-        /* Alerts & empty state */
         .mediary-alert {
             background: rgba(220, 53, 69, 0.14);
             border: 1px solid rgba(220, 53, 69, 0.45);
@@ -440,81 +558,6 @@
             color: var(--text-primary);
             margin-bottom: 0.35rem;
         }
-
-        .user-chip {
-            background: rgba(255, 255, 255, 0.06);
-            border: 1px solid var(--border-subtle);
-            border-radius: 999px;
-            padding: 0.32rem 0.85rem;
-            font-size: 0.82rem;
-            color: #dce4ee;
-        }
-
-        .extra-filters-drawer {
-            margin-top: 1rem;
-            padding-top: 1rem;
-            border-top: 1px solid var(--border-subtle);
-        }
-
-        .btn-extra-toggle {
-            border: 1px solid var(--border-strong);
-            color: var(--text-primary);
-            border-radius: 999px;
-            padding: 0.5rem 0.95rem;
-            font-size: 0.84rem;
-            font-weight: 600;
-            background: rgba(255, 255, 255, 0.03);
-            transition: all 0.18s ease;
-            white-space: nowrap;
-        }
-
-        .btn-extra-toggle:hover,
-        .btn-extra-toggle.open {
-            border-color: rgba(0, 224, 84, 0.55);
-            color: var(--accent-green);
-            background: rgba(0, 224, 84, 0.08);
-        }
-
-        .extra-count-pill {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            min-width: 1.2rem;
-            height: 1.2rem;
-            padding: 0 0.32rem;
-            margin-left: 0.4rem;
-            border-radius: 999px;
-            background: var(--accent-green);
-            color: #08120c;
-            font-size: 0.72rem;
-            font-weight: 700;
-        }
-
-        .header-search-form {
-            flex: 1 1 220px;
-            max-width: 320px;
-        }
-
-        .header-search-input {
-            background-color: rgba(255, 255, 255, 0.06);
-            border: 1px solid var(--border-subtle);
-            color: var(--text-primary);
-            border-radius: 999px;
-            font-size: 0.86rem;
-            padding: 0.44rem 0.95rem 0.44rem 2.35rem;
-            transition: border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
-        }
-
-        .header-search-input::placeholder {
-            color: #7b8a9f;
-        }
-
-        .header-search-input:focus {
-            background-color: #141a24;
-            color: #fff;
-            border-color: rgba(0, 224, 84, 0.65);
-            box-shadow: 0 0 0 3px rgba(0, 224, 84, 0.14);
-        }
     </style>
 </head>
 <body>
@@ -529,12 +572,6 @@
             <button type="button" class="header-nav-link type-chip" data-type="TV_Show">TV Shows</button>
             <button type="button" class="header-nav-link type-chip" data-type="Book">Books</button>
         </div>
-        <form id="headerSearchForm" class="header-search-form" role="search">
-            <div class="search-pill-wrap">
-                <span class="search-pill-icon" aria-hidden="true">&#128269;</span>
-                <input type="search" class="form-control header-search-input" id="search" name="q" placeholder="Search titles..." aria-label="Search titles">
-            </div>
-        </form>
         <div class="d-flex align-items-center gap-2" id="authNav">
             <a class="btn-pill-ghost" href="/login">Sign in</a>
             <a class="btn-pill-accent" href="/register">Create account</a>
@@ -542,73 +579,31 @@
     </div>
 </nav>
 
+<section class="browse-bar-wrap" aria-label="Browse filters">
+    <div class="container">
+        <div class="browse-bar">
+            <div class="browse-left">
+                <span class="browse-label">Browse By</span>
+                <div class="browse-segments" id="browseSegments"></div>
+                <button type="button" class="browse-clear-btn d-none" id="clearFiltersBtn">Clear</button>
+            </div>
+            <form id="catalogFilterForm" class="find-form" role="search">
+                <label for="search" class="browse-label" id="findLabel">Find a Title</label>
+                <input type="search" class="find-input" id="search" name="q" placeholder="Search..." aria-label="Find media by title">
+            </form>
+        </div>
+    </div>
+</section>
+
 <main class="container pb-5">
     <header class="hero-section">
         <div>
-
             <h1 class="hero-title">Films, series &amp; books <em>worth keeping.</em></h1>
             <p class="hero-sub mb-0">
-                Filter by mood, decade, genre, or rating — your personal corner for cinema, television, and literature.
+                Filter by year, genre, rating, or creator — your personal corner for cinema, television, and literature.
             </p>
         </div>
     </header>
-
-    <section class="filter-panel">
-        <form id="catalogFilterForm" novalidate>
-            <div class="row g-3 align-items-end">
-                <div class="col-6 col-md-3" id="formatFilterCol">
-                    <label for="allFormatFilter" class="form-label filter-label">Format</label>
-                    <select class="form-select mediary-select" id="allFormatFilter" name="media_type">
-                        <option value="">All Formats</option>
-                        <option value="Movie">Films</option>
-                        <option value="TV_Show">TV Shows</option>
-                        <option value="Book">Books</option>
-                    </select>
-                </div>
-                <div class="col-6 col-md" id="genreFilterCol">
-                    <label for="genre" class="form-label filter-label">Genre</label>
-                    <input type="text" class="form-control mediary-input" id="genre" name="genre" placeholder="Sci-Fi, Drama, Noir...">
-                </div>
-                <div class="col-6 col-md-3">
-                    <label for="sort" class="form-label filter-label">Sort Order</label>
-                    <select class="form-select mediary-select" id="sort" name="sort">
-                        <option value="title_asc">Title (A → Z)</option>
-                        <option value="title_desc">Title (Z → A)</option>
-                        <option value="year_desc">Release Year (Newest)</option>
-                        <option value="rating_desc">Rating (Highest)</option>
-                    </select>
-                </div>
-                <div class="col-12 col-md-auto d-flex gap-2 ms-md-auto">
-                    <button type="submit" class="btn-pill-accent px-4 py-2" id="applyFiltersBtn">Apply</button>
-                    <button type="button" class="btn-extra-toggle" id="toggleExtraFiltersBtn" aria-expanded="false" aria-controls="extraFiltersDrawer">
-                        + Filters<span id="extraFilterCount" class="extra-count-pill d-none">0</span>
-                    </button>
-                    <button type="button" class="btn-pill-ghost py-2 px-3" id="resetFiltersBtn">Reset</button>
-                </div>
-            </div>
-
-            <div id="extraFiltersDrawer" class="extra-filters-drawer d-none">
-                <div class="row g-3 align-items-end">
-                    <div class="col-6 col-md-4">
-                        <label for="releaseYear" class="form-label filter-label">Release Year</label>
-                        <input type="number" class="form-control mediary-input" id="releaseYear" name="release_year" min="1" max="9999" placeholder="e.g. 2010">
-                    </div>
-                    <div class="col-6 col-md-4">
-                        <label for="minRating" class="form-label filter-label">Min Rating (0–10)</label>
-                        <input type="number" class="form-control mediary-input" id="minRating" name="min_rating" min="0" max="10" step="0.5" placeholder="0 – 10">
-                    </div>
-                    <div class="col-12 col-md-4">
-                        <label for="limit" class="form-label filter-label">Show</label>
-                        <select class="form-select mediary-select" id="limit" name="limit">
-                            <option value="10">10 titles</option>
-                            <option value="25">25 titles</option>
-                            <option value="50" selected>50 titles</option>
-                        </select>
-                    </div>
-                </div>
-            </div>
-        </form>
-    </section>
 
     <div class="results-meta">
         <h2 class="results-heading" id="resultsHeading">In The Catalog</h2>
@@ -623,87 +618,293 @@
     const csrfToken = /*[[${_csrf != null ? _csrf.token : ''}]]*/ "";
     const csrfHeader = /*[[${_csrf != null ? _csrf.headerName : 'X-CSRF-TOKEN'}]]*/ "X-CSRF-TOKEN";
 
-    const form = document.getElementById("catalogFilterForm");
-    const headerSearchForm = document.getElementById("headerSearchForm");
-    const resultsRoot = document.getElementById("results");
-    const resultsHeading = document.getElementById("resultsHeading");
+    const browseSegments = document.getElementById("browseSegments");
+    const clearFiltersBtn = document.getElementById("clearFiltersBtn");
+    const findForm = document.getElementById("catalogFilterForm");
+    const findLabel = document.getElementById("findLabel");
     const searchInput = document.getElementById("search");
-    const formatFilterCol = document.getElementById("formatFilterCol");
-    const allFormatFilter = document.getElementById("allFormatFilter");
+    const resultsHeading = document.getElementById("resultsHeading");
+    const resultsRoot = document.getElementById("results");
     const errorAlert = document.getElementById("errorAlert");
     const resultCount = document.getElementById("resultCount");
-    const resetBtn = document.getElementById("resetFiltersBtn");
-    const toggleExtraBtn = document.getElementById("toggleExtraFiltersBtn");
-    const extraFiltersDrawer = document.getElementById("extraFiltersDrawer");
-    const extraFilterCount = document.getElementById("extraFilterCount");
     const typeChips = Array.from(document.querySelectorAll(".type-chip"));
 
-    let activeMediaType = "";
+    let activeTab = "";
+    let dbOptions = { genres: [], years: [], directors: [], authors: [], publishers: [] };
 
-    const tabMeta = {
-        "": { heading: "In The Catalog", placeholder: "Search titles..." },
-        "Movie": { heading: "Films", placeholder: "Search films..." },
-        "TV_Show": { heading: "TV Shows", placeholder: "Search TV shows..." },
-        "Book": { heading: "Books", placeholder: "Search books..." }
+    const state = {
+        format: "",
+        year: "",
+        minRating: "",
+        genre: "",
+        director: "",
+        runtime: "",
+        seasons: "",
+        author: "",
+        publisher: "",
+        pages: "",
+        sort: "title_asc"
     };
 
-    function syncActiveTab(selectedValue) {
-        activeMediaType = selectedValue;
-        for (const chip of typeChips) {
-            chip.classList.toggle("active", chip.dataset.type === selectedValue);
-        }
-        const meta = tabMeta[selectedValue] || tabMeta[""];
-        resultsHeading.textContent = meta.heading;
-        searchInput.placeholder = meta.placeholder;
+    const tabMeta = {
+        "": { heading: "In The Catalog", findLabel: "Find a Title", placeholder: "Search catalog..." },
+        "Movie": { heading: "Films", findLabel: "Find a Film", placeholder: "Search films..." },
+        "TV_Show": { heading: "TV Shows", findLabel: "Find a Show", placeholder: "Search TV shows..." },
+        "Book": { heading: "Books", findLabel: "Find a Book", placeholder: "Search books..." }
+    };
 
-        // Format filter is ONLY accessible on the ALL tab; locked to active tab otherwise.
-        const isAllTab = selectedValue === "";
-        formatFilterCol.classList.toggle("d-none", !isAllTab);
-        allFormatFilter.disabled = !isAllTab;
-        if (!isAllTab) {
-            allFormatFilter.value = "";
+    function resetTabFilters() {
+        state.format = "";
+        state.year = "";
+        state.minRating = "";
+        state.genre = "";
+        state.director = "";
+        state.runtime = "";
+        state.seasons = "";
+        state.author = "";
+        state.publisher = "";
+        state.pages = "";
+        state.sort = "title_asc";
+        searchInput.value = "";
+    }
+
+    function hasActiveFilters() {
+        return Boolean(
+            searchInput.value.trim() ||
+            (activeTab === "" && state.format) ||
+            state.year ||
+            state.minRating ||
+            state.genre ||
+            state.director ||
+            state.runtime ||
+            state.seasons ||
+            state.author ||
+            state.publisher ||
+            state.pages ||
+            state.sort !== "title_asc"
+        );
+    }
+
+    function closeAllMenus() {
+        for (const seg of browseSegments.querySelectorAll(".browse-segment.open")) {
+            seg.classList.remove("open");
         }
     }
 
-    function updateExtraFilterBadge() {
-        let count = 0;
-        if (document.getElementById("releaseYear").value.trim() !== "") count++;
-        if (document.getElementById("minRating").value.trim() !== "") count++;
-        if (document.getElementById("limit").value !== "50") count++;
+    function buildSegmentDefinitions() {
+        const yearOptions = [{ value: "", label: "All Years" }].concat(
+            (dbOptions.years || []).map((y) => ({ value: String(y), label: String(y) }))
+        );
+        const genreOptions = [{ value: "", label: "All Genres" }].concat(
+            (dbOptions.genres || []).map((g) => ({ value: g, label: g }))
+        );
+        const ratingOptions = [
+            { value: "", label: "Any Rating" },
+            { value: "9", label: "9+ Stars" },
+            { value: "8", label: "8+ Stars" },
+            { value: "7", label: "7+ Stars" },
+            { value: "5", label: "5+ Stars" }
+        ];
+        const sortOptions = [
+            { value: "title_asc", label: "Title (A → Z)" },
+            { value: "title_desc", label: "Title (Z → A)" },
+            { value: "year_desc", label: "Release Year (Newest)" },
+            { value: "rating_desc", label: "Highest Rated" }
+        ];
 
-        if (count > 0) {
-            extraFilterCount.textContent = String(count);
-            extraFilterCount.classList.remove("d-none");
-        } else {
-            extraFilterCount.classList.add("d-none");
+        const segments = [];
+
+        // Format filter ONLY exists on the ALL tab; locked on Films/TV Shows/Books.
+        if (activeTab === "") {
+            segments.push({
+                key: "format",
+                label: "Format",
+                options: [
+                    { value: "", label: "All Formats" },
+                    { value: "Movie", label: "Films" },
+                    { value: "TV_Show", label: "TV Shows" },
+                    { value: "Book", label: "Books" }
+                ]
+            });
         }
+
+        segments.push(
+            { key: "year", label: "Year", options: yearOptions },
+            { key: "minRating", label: "Rating", options: ratingOptions },
+            { key: "genre", label: "Genre", options: genreOptions }
+        );
+
+        // Media-type-specific database columns from movie / tv_show / book tables
+        if (activeTab === "Movie") {
+            segments.push(
+                {
+                    key: "director",
+                    label: "Director",
+                    options: [{ value: "", label: "All Directors" }].concat(
+                        (dbOptions.directors || []).map((d) => ({ value: d, label: d }))
+                    )
+                },
+                {
+                    key: "runtime",
+                    label: "Runtime",
+                    options: [
+                        { value: "", label: "Any Runtime" },
+                        { value: "under_90", label: "Under 90 min" },
+                        { value: "90_150", label: "90 – 150 min" },
+                        { value: "over_150", label: "150+ min" }
+                    ]
+                }
+            );
+        } else if (activeTab === "TV_Show") {
+            segments.push({
+                key: "seasons",
+                label: "Seasons",
+                options: [
+                    { value: "", label: "Any Seasons" },
+                    { value: "1", label: "1+ Seasons" },
+                    { value: "3", label: "3+ Seasons" },
+                    { value: "5", label: "5+ Seasons" }
+                ]
+            });
+        } else if (activeTab === "Book") {
+            segments.push(
+                {
+                    key: "author",
+                    label: "Author",
+                    options: [{ value: "", label: "All Authors" }].concat(
+                        (dbOptions.authors || []).map((a) => ({ value: a, label: a }))
+                    )
+                },
+                {
+                    key: "publisher",
+                    label: "Publisher",
+                    options: [{ value: "", label: "All Publishers" }].concat(
+                        (dbOptions.publishers || []).map((p) => ({ value: p, label: p }))
+                    )
+                },
+                {
+                    key: "pages",
+                    label: "Pages",
+                    options: [
+                        { value: "", label: "Any Length" },
+                        { value: "under_250", label: "Under 250 pages" },
+                        { value: "250_500", label: "250 – 500 pages" },
+                        { value: "over_500", label: "500+ pages" }
+                    ]
+                }
+            );
+        }
+
+        segments.push({ key: "sort", label: "Sort", options: sortOptions });
+        return segments;
+    }
+
+    function renderBrowseSegments() {
+        browseSegments.replaceChildren();
+        const defs = buildSegmentDefinitions();
+
+        for (const def of defs) {
+            const seg = document.createElement("div");
+            seg.className = "browse-segment";
+
+            const currentValue = state[def.key];
+            const selectedOpt = def.options.find((o) => o.value === currentValue);
+            const isActive = def.key === "sort"
+                ? currentValue !== "title_asc"
+                : Boolean(currentValue);
+
+            const trigger = document.createElement("button");
+            trigger.type = "button";
+            trigger.className = "browse-trigger" + (isActive ? " has-value" : "");
+
+            const textSpan = document.createElement("span");
+            textSpan.textContent = isActive && selectedOpt
+                ? def.label + ": " + selectedOpt.label
+                : def.label;
+
+            const chevron = document.createElement("span");
+            chevron.className = "browse-chevron";
+            chevron.setAttribute("aria-hidden", "true");
+            chevron.textContent = "\u25BE";
+
+            trigger.append(textSpan, chevron);
+
+            const menu = document.createElement("div");
+            menu.className = "browse-menu";
+            menu.setAttribute("role", "menu");
+
+            for (const opt of def.options) {
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.className = "browse-option" + (opt.value === currentValue ? " selected" : "");
+                btn.textContent = opt.label;
+                btn.addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    state[def.key] = opt.value;
+                    closeAllMenus();
+                    renderBrowseSegments();
+                    loadMedia();
+                });
+                menu.append(btn);
+            }
+
+            trigger.addEventListener("click", (e) => {
+                e.stopPropagation();
+                const wasOpen = seg.classList.contains("open");
+                closeAllMenus();
+                if (!wasOpen) {
+                    seg.classList.add("open");
+                }
+            });
+
+            seg.append(trigger, menu);
+            browseSegments.append(seg);
+        }
+
+        clearFiltersBtn.classList.toggle("d-none", !hasActiveFilters());
     }
 
     function buildQueryParams() {
         const params = new URLSearchParams();
-        const effectiveMediaType = activeMediaType !== "" ? activeMediaType : allFormatFilter.value;
-        const releaseYear = document.getElementById("releaseYear").value.trim();
-        const fields = [
-            ["q", searchInput.value],
-            ["media_type", effectiveMediaType],
-            ["genre", document.getElementById("genre").value],
-            ["year_from", releaseYear],
-            ["year_to", releaseYear],
-            ["min_rating", document.getElementById("minRating").value],
-            ["sort", document.getElementById("sort").value],
-            ["limit", document.getElementById("limit").value]
-        ];
+        const q = searchInput.value.trim();
+        const effectiveType = activeTab !== "" ? activeTab : state.format;
 
-        for (const [key, raw] of fields) {
-            const trimmed = raw.trim();
-            if (trimmed !== "") {
-                params.set(key, trimmed);
-            }
+        if (q) params.set("q", q);
+        if (effectiveType) params.set("media_type", effectiveType);
+        if (state.genre) params.set("genre", state.genre);
+        if (state.year) {
+            params.set("year_from", state.year);
+            params.set("year_to", state.year);
         }
+        if (state.minRating) params.set("min_rating", state.minRating);
+        if (state.sort) params.set("sort", state.sort);
+
+        if (activeTab === "Movie") {
+            if (state.director) params.set("director", state.director);
+            if (state.runtime === "under_90") params.set("max_duration", "89");
+            if (state.runtime === "90_150") {
+                params.set("min_duration", "90");
+                params.set("max_duration", "150");
+            }
+            if (state.runtime === "over_150") params.set("min_duration", "151");
+        } else if (activeTab === "TV_Show") {
+            if (state.seasons) params.set("min_seasons", state.seasons);
+        } else if (activeTab === "Book") {
+            if (state.author) params.set("author", state.author);
+            if (state.publisher) params.set("publisher", state.publisher);
+            if (state.pages === "under_250") params.set("max_pages", "249");
+            if (state.pages === "250_500") {
+                params.set("min_pages", "250");
+                params.set("max_pages", "500");
+            }
+            if (state.pages === "over_500") params.set("min_pages", "501");
+        }
+
         return params;
     }
 
     function formatTypeLabel(mediaType) {
+        if (mediaType === "Movie") return "Film";
         if (mediaType === "TV_Show") return "TV Show";
         return mediaType || "Unknown";
     }
@@ -759,7 +960,7 @@
 
             const note = document.createElement("p");
             note.className = "mb-0 small";
-            note.textContent = "No titles matched your current filters — try widening the year range or resetting.";
+            note.textContent = "No titles matched your current filters — try clearing or choosing another option.";
 
             box.append(heading, note);
             col.append(box);
@@ -824,8 +1025,24 @@
         }
     }
 
+    async function loadFilterOptions() {
+        const url = activeTab
+            ? "/api/media/filters?media_type=" + encodeURIComponent(activeTab)
+            : "/api/media/filters";
+        try {
+            const response = await fetch(url, { credentials: "same-origin" });
+            if (response.ok) {
+                dbOptions = await response.json();
+            }
+        } catch (_) {
+            // Fall back to empty option arrays if unavailable.
+        }
+        renderBrowseSegments();
+    }
+
     async function loadMedia() {
         clearError();
+        clearFiltersBtn.classList.toggle("d-none", !hasActiveFilters());
         const params = buildQueryParams();
         const url = "/api/media" + (params.toString() ? "?" + params.toString() : "");
 
@@ -846,6 +1063,21 @@
             resultsRoot.replaceChildren();
             showError("Database or server unavailable: " + err.message);
         }
+    }
+
+    async function switchTab(nextTab) {
+        activeTab = nextTab;
+        resetTabFilters();
+        for (const chip of typeChips) {
+            chip.classList.toggle("active", chip.dataset.type === nextTab);
+        }
+        const meta = tabMeta[nextTab] || tabMeta[""];
+        resultsHeading.textContent = meta.heading;
+        findLabel.textContent = meta.findLabel;
+        searchInput.placeholder = meta.placeholder;
+
+        await loadFilterOptions();
+        await loadMedia();
     }
 
     async function loadAuthNav() {
@@ -881,23 +1113,17 @@
 
     for (const chip of typeChips) {
         chip.addEventListener("click", () => {
-            syncActiveTab(chip.dataset.type);
-            loadMedia();
+            switchTab(chip.dataset.type);
         });
     }
 
-    toggleExtraBtn.addEventListener("click", () => {
-        const isHidden = extraFiltersDrawer.classList.toggle("d-none");
-        toggleExtraBtn.classList.toggle("open", !isHidden);
-        toggleExtraBtn.setAttribute("aria-expanded", String(!isHidden));
+    clearFiltersBtn.addEventListener("click", () => {
+        resetTabFilters();
+        renderBrowseSegments();
+        loadMedia();
     });
 
-    for (const id of ["releaseYear", "minRating", "limit"]) {
-        document.getElementById(id).addEventListener("input", updateExtraFilterBadge);
-        document.getElementById(id).addEventListener("change", updateExtraFilterBadge);
-    }
-
-    headerSearchForm.addEventListener("submit", (event) => {
+    findForm.addEventListener("submit", (event) => {
         event.preventDefault();
         loadMedia();
     });
@@ -906,26 +1132,12 @@
         loadMedia();
     });
 
-    form.addEventListener("submit", (event) => {
-        event.preventDefault();
-        updateExtraFilterBadge();
-        loadMedia();
+    document.addEventListener("click", () => {
+        closeAllMenus();
     });
 
-    resetBtn.addEventListener("click", () => {
-        form.reset();
-        searchInput.value = "";
-        allFormatFilter.value = "";
-        document.getElementById("limit").value = "50";
-        document.getElementById("sort").value = "title_asc";
-        updateExtraFilterBadge();
-        loadMedia();
-    });
-
-    syncActiveTab("");
-    updateExtraFilterBadge();
     loadAuthNav();
-    loadMedia();
+    switchTab("");
 </script>
 </body>
 </html>

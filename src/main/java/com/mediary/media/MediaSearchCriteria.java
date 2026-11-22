@@ -10,13 +10,21 @@ public record MediaSearchCriteria(
         Integer yearTo,
         BigDecimal minRating,
         MediaSort sort,
-        int limit
+        int limit,
+        String director,
+        Integer minDuration,
+        Integer maxDuration,
+        Integer minSeasons,
+        String author,
+        String publisher,
+        Integer minPages,
+        Integer maxPages
 ) {
     public enum MediaSort {
-        TITLE_ASC("title_asc", "title ASC, media_id ASC"),
-        TITLE_DESC("title_desc", "title DESC, media_id ASC"),
-        YEAR_DESC("year_desc", "release_year DESC, title ASC, media_id ASC"),
-        RATING_DESC("rating_desc", "average_rating DESC, title ASC, media_id ASC");
+        TITLE_ASC("title_asc", "m.title ASC, m.media_id ASC"),
+        TITLE_DESC("title_desc", "m.title DESC, m.media_id ASC"),
+        YEAR_DESC("year_desc", "m.release_year DESC, m.title ASC, m.media_id ASC"),
+        RATING_DESC("rating_desc", "m.average_rating DESC, m.title ASC, m.media_id ASC");
 
         private final String paramValue;
         private final String orderByClause;

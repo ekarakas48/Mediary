@@ -50,11 +50,36 @@ class MediaControllerTest {
                         .param("year_to", "2015")
                         .param("min_rating", "0")
                         .param("sort", "year_desc")
-                        .param("limit", "10"))
+                        .param("limit", "10")
+                        .param("director", "Christopher Nolan"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].media_id").value(1))
                 .andExpect(jsonPath("$[0].title").value("Inception"))
                 .andExpect(jsonPath("$[0].media_type").value("Movie"));
+    }
+
+    @Test
+    void shouldReturnDatabaseFilterOptions() throws Exception {
+        when(mediaRepository.findFilterOptions("Movie")).thenReturn(Map.of(
+                "genres", List.of("Sci-Fi"),
+                "years", List.of(2010),
+                "directors", List.of("Christopher Nolan"),
+                "authors", List.of(),
+                "publishers", List.of()
+        ));
+
+        mockMvc.perform(get("/api/media/filters").param("media_type", "Movie"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.genres[0]").value("Sci-Fi"))
+                .andExpect(jsonPath("$.years[0]").value(2010))
+                .andExpect(jsonPath("$.directors[0]").value("Christopher Nolan"));
+    }
+
+    @Test
+    void shouldReturn400ForInvalidMediaTypeOnFiltersEndpoint() throws Exception {
+        mockMvc.perform(get("/api/media/filters").param("media_type", "Podcast"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("VALIDATION_ERROR"));
     }
 
     @Test

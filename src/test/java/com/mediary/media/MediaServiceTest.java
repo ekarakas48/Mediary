@@ -44,7 +44,7 @@ class MediaServiceTest {
         verify(jdbc).queryForList(sqlCaptor.capture(), paramsCaptor.capture());
 
         String sql = sqlCaptor.getValue();
-        assertTrue(sql.contains("ORDER BY title ASC, media_id ASC"));
+        assertTrue(sql.contains("ORDER BY m.title ASC, m.media_id ASC"));
         assertTrue(sql.contains("LIMIT ?"));
         assertArrayEquals(new Object[]{50}, paramsCaptor.getValue());
     }
@@ -69,13 +69,13 @@ class MediaServiceTest {
         verify(jdbc).queryForList(sqlCaptor.capture(), paramsCaptor.capture());
 
         String sql = sqlCaptor.getValue();
-        assertTrue(sql.contains("AND title LIKE ?"));
-        assertTrue(sql.contains("AND media_type = ?"));
-        assertTrue(sql.contains("AND genre LIKE ?"));
-        assertTrue(sql.contains("AND release_year >= ?"));
-        assertTrue(sql.contains("AND release_year <= ?"));
-        assertTrue(sql.contains("AND average_rating >= ?"));
-        assertTrue(sql.contains("ORDER BY average_rating DESC, title ASC, media_id ASC"));
+        assertTrue(sql.contains("AND m.title LIKE ?"));
+        assertTrue(sql.contains("AND m.media_type = ?"));
+        assertTrue(sql.contains("AND m.genre LIKE ?"));
+        assertTrue(sql.contains("AND m.release_year >= ?"));
+        assertTrue(sql.contains("AND m.release_year <= ?"));
+        assertTrue(sql.contains("AND m.average_rating >= ?"));
+        assertTrue(sql.contains("ORDER BY m.average_rating DESC, m.title ASC, m.media_id ASC"));
         assertTrue(sql.contains("LIMIT ?"));
         assertFalse(sql.contains("Incep"));
         assertFalse(sql.contains("Sci-Fi"));
@@ -84,6 +84,46 @@ class MediaServiceTest {
                 new Object[]{"%Incep%", "Movie", "%Sci-Fi%", 2000, 2015, new BigDecimal("7.5"), 20},
                 paramsCaptor.getValue()
         );
+    }
+
+    @Test
+    void shouldSupportSubtypeFiltersWithParameterizedExistsSubqueries() {
+        when(jdbc.queryForList(anyString(), any(Object[].class))).thenReturn(List.of());
+
+        mediaService.searchMedia(
+                null, "Movie", null, null, null, null, "title_asc", 50,
+                "Nolan", 90, 150, null, null, null, null, null
+        );
+        mediaService.searchMedia(
+                null, "TV_Show", null, null, null, null, "title_asc", 50,
+                null, null, null, 5, null, null, null, null
+        );
+        mediaService.searchMedia(
+                null, "Book", null, null, null, null, "title_asc", 50,
+                null, null, null, null, "Herbert", "Chilton", 250, 500
+        );
+
+        ArgumentCaptor<String> sqlCaptor = ArgumentCaptor.forClass(String.class);
+        ArgumentCaptor<Object[]> paramsCaptor = ArgumentCaptor.forClass(Object[].class);
+        verify(jdbc, times(3)).queryForList(sqlCaptor.capture(), paramsCaptor.capture());
+
+        List<String> queries = sqlCaptor.getAllValues();
+        assertTrue(queries.get(0).contains("EXISTS (SELECT 1 FROM movie mv"));
+        assertTrue(queries.get(0).contains("mv.director LIKE ?"));
+        assertTrue(queries.get(0).contains("mv.duration_minutes >= ?"));
+        assertTrue(queries.get(0).contains("mv.duration_minutes <= ?"));
+        assertArrayEquals(new Object[]{"Movie", "%Nolan%", 90, 150, 50}, paramsCaptor.getAllValues().get(0));
+
+        assertTrue(queries.get(1).contains("EXISTS (SELECT 1 FROM tv_show tv"));
+        assertTrue(queries.get(1).contains("tv.season_count >= ?"));
+        assertArrayEquals(new Object[]{"TV_Show", 5, 50}, paramsCaptor.getAllValues().get(1));
+
+        assertTrue(queries.get(2).contains("EXISTS (SELECT 1 FROM book b"));
+        assertTrue(queries.get(2).contains("b.author LIKE ?"));
+        assertTrue(queries.get(2).contains("b.publisher LIKE ?"));
+        assertTrue(queries.get(2).contains("b.page_count >= ?"));
+        assertTrue(queries.get(2).contains("b.page_count <= ?"));
+        assertArrayEquals(new Object[]{"Book", "%Herbert%", "%Chilton%", 250, 500, 50}, paramsCaptor.getAllValues().get(2));
     }
 
     @Test
@@ -97,8 +137,8 @@ class MediaServiceTest {
         verify(jdbc, times(2)).queryForList(sqlCaptor.capture(), any(Object[].class));
 
         List<String> queries = sqlCaptor.getAllValues();
-        assertTrue(queries.get(0).contains("ORDER BY title DESC, media_id ASC"));
-        assertTrue(queries.get(1).contains("ORDER BY release_year DESC, title ASC, media_id ASC"));
+        assertTrue(queries.get(0).contains("ORDER BY m.title DESC, m.media_id ASC"));
+        assertTrue(queries.get(1).contains("ORDER BY m.release_year DESC, m.title ASC, m.media_id ASC"));
     }
 
     @Test
@@ -166,6 +206,26 @@ class MediaServiceTest {
         assertThrows(
                 MediaValidationException.class,
                 () -> mediaService.searchMedia(null, null, null, null, null, null, null, 51)
+        );
+        verifyNoInteractions(jdbc);
+    }
+
+    @Test
+    void shouldRejectInvalidSubtypeRanges() {
+        assertThrows(
+                MediaValidationException.class,
+                () -> mediaService.searchMedia(null, "Movie", null, null, null, null, null, null,
+                        null, 180, 90, null, null, null, null, null)
+        );
+        assertThrows(
+                MediaValidationException.class,
+                () -> mediaService.searchMedia(null, "TV_Show", null, null, null, null, null, null,
+                        null, null, null, 0, null, null, null, null)
+        );
+        assertThrows(
+                MediaValidationException.class,
+                () -> mediaService.searchMedia(null, "Book", null, null, null, null, null, null,
+                        null, null, null, null, null, null, 500, 100)
         );
         verifyNoInteractions(jdbc);
     }

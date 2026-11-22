@@ -34,6 +34,30 @@ public class MediaService {
             String sort,
             Integer limit
     ) {
+        return searchMedia(
+                q, mediaType, genre, yearFrom, yearTo, minRating, sort, limit,
+                null, null, null, null, null, null, null, null
+        );
+    }
+
+    public List<Map<String, Object>> searchMedia(
+            String q,
+            String mediaType,
+            String genre,
+            Integer yearFrom,
+            Integer yearTo,
+            BigDecimal minRating,
+            String sort,
+            Integer limit,
+            String director,
+            Integer minDuration,
+            Integer maxDuration,
+            Integer minSeasons,
+            String author,
+            String publisher,
+            Integer minPages,
+            Integer maxPages
+    ) {
         String normalizedQuery = normalizeBlank(q);
         String normalizedType = validateMediaType(mediaType);
         String normalizedGenre = normalizeBlank(genre);
@@ -41,6 +65,10 @@ public class MediaService {
         validateMinRating(minRating);
         MediaSearchCriteria.MediaSort validatedSort = MediaSearchCriteria.MediaSort.fromParam(sort);
         int validatedLimit = validateLimit(limit);
+
+        validatePositiveRange("min_duration", minDuration, "max_duration", maxDuration);
+        validatePositive("min_seasons", minSeasons);
+        validatePositiveRange("min_pages", minPages, "max_pages", maxPages);
 
         MediaSearchCriteria criteria = new MediaSearchCriteria(
                 normalizedQuery,
@@ -50,10 +78,23 @@ public class MediaService {
                 yearTo,
                 minRating,
                 validatedSort,
-                validatedLimit
+                validatedLimit,
+                normalizeBlank(director),
+                minDuration,
+                maxDuration,
+                minSeasons,
+                normalizeBlank(author),
+                normalizeBlank(publisher),
+                minPages,
+                maxPages
         );
 
         return mediaRepository.search(criteria);
+    }
+
+    public Map<String, Object> getFilterOptions(String mediaType) {
+        String normalizedType = validateMediaType(mediaType);
+        return mediaRepository.findFilterOptions(normalizedType);
     }
 
     private String normalizeBlank(String value) {
@@ -103,5 +144,19 @@ public class MediaService {
             throw new MediaValidationException("limit must be between 1 and 50");
         }
         return limit;
+    }
+
+    private void validatePositive(String name, Integer value) {
+        if (value != null && value <= 0) {
+            throw new MediaValidationException(name + " must be greater than 0");
+        }
+    }
+
+    private void validatePositiveRange(String minName, Integer minVal, String maxName, Integer maxVal) {
+        validatePositive(minName, minVal);
+        validatePositive(maxName, maxVal);
+        if (minVal != null && maxVal != null && minVal > maxVal) {
+            throw new MediaValidationException(minName + " cannot be greater than " + maxName);
+        }
     }
 }
