@@ -64,33 +64,47 @@
         .brand-mark {
             display: inline-flex;
             align-items: center;
-            gap: 0.65rem;
             text-decoration: none;
             color: var(--text-primary);
         }
 
-        .brand-dots {
-            display: inline-flex;
-            align-items: center;
-            gap: 4px;
-        }
-
-        .brand-dots span {
-            width: 9px;
-            height: 9px;
-            border-radius: 50%;
-            display: inline-block;
-        }
-
-        .brand-dots .dot-amber { background: var(--accent-amber); }
-        .brand-dots .dot-green { background: var(--accent-green); }
-        .brand-dots .dot-blue  { background: var(--accent-blue); }
-
         .brand-word {
             font-family: 'Instrument Serif', Georgia, serif;
-            font-size: 1.75rem;
-            letter-spacing: 0.01em;
+            font-size: 1.85rem;
+            letter-spacing: 0.015em;
             line-height: 1;
+        }
+
+        .header-media-nav {
+            display: flex;
+            align-items: center;
+            gap: 0.35rem;
+            flex-wrap: wrap;
+        }
+
+        .header-nav-link {
+            background: transparent;
+            border: 1px solid transparent;
+            color: var(--text-muted);
+            border-radius: 999px;
+            padding: 0.38rem 0.95rem;
+            font-size: 0.84rem;
+            font-weight: 600;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: color 0.18s ease, background-color 0.18s ease, border-color 0.18s ease;
+        }
+
+        .header-nav-link:hover {
+            color: #fff;
+            background: rgba(255, 255, 255, 0.06);
+        }
+
+        .header-nav-link.active {
+            color: #08120c;
+            background: var(--accent-green);
+            border-color: var(--accent-green);
         }
 
         .btn-pill-ghost {
@@ -161,37 +175,6 @@
             color: var(--text-muted);
             font-size: 0.96rem;
             max-width: 540px;
-        }
-
-        /* Quick type filter chips (Spotify style) */
-        .type-chips {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 0.5rem;
-            align-items: center;
-        }
-
-        .type-chip {
-            background: rgba(255, 255, 255, 0.05);
-            color: #cfd8e3;
-            border: 1px solid var(--border-subtle);
-            border-radius: 999px;
-            padding: 0.42rem 1rem;
-            font-size: 0.84rem;
-            font-weight: 600;
-            cursor: pointer;
-            transition: all 0.18s ease;
-        }
-
-        .type-chip:hover {
-            background: rgba(255, 255, 255, 0.11);
-            color: #fff;
-        }
-
-        .type-chip.active {
-            background: #fff;
-            color: #0b0e13;
-            border-color: #fff;
         }
 
         /* Filter Glass Panel */
@@ -470,15 +453,16 @@
 </head>
 <body>
 <nav class="mediary-nav py-3">
-    <div class="container d-flex align-items-center justify-content-between">
+    <div class="container d-flex flex-wrap align-items-center justify-content-between gap-3">
         <a class="brand-mark" href="/">
-            <span class="brand-dots" aria-hidden="true">
-                <span class="dot-amber"></span>
-                <span class="dot-green"></span>
-                <span class="dot-blue"></span>
-            </span>
             <span class="brand-word">Mediary</span>
         </a>
+        <div class="header-media-nav" role="navigation" aria-label="Media categories">
+            <button type="button" class="header-nav-link type-chip active" data-type="">All</button>
+            <button type="button" class="header-nav-link type-chip" data-type="Movie">Films</button>
+            <button type="button" class="header-nav-link type-chip" data-type="TV_Show">TV Shows</button>
+            <button type="button" class="header-nav-link type-chip" data-type="Book">Books</button>
+        </div>
         <div class="d-flex align-items-center gap-2" id="authNav">
             <a class="btn-pill-ghost" href="/login">Sign in</a>
             <a class="btn-pill-accent" href="/register">Create account</a>
@@ -488,20 +472,12 @@
 
 <main class="container pb-5">
     <header class="hero-section">
-        <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-end gap-3">
-            <div>
-                <div class="hero-kicker">Curated Catalog · Archive</div>
-                <h1 class="hero-title">Films, series &amp; books <em>worth keeping.</em></h1>
-                <p class="hero-sub mb-0">
-                    Filter by mood, decade, genre, or rating — your personal corner for cinema, television, and literature.
-                </p>
-            </div>
-            <div class="type-chips" role="group" aria-label="Quick media type filter">
-                <button type="button" class="type-chip active" data-type="">All</button>
-                <button type="button" class="type-chip" data-type="Movie">Movies</button>
-                <button type="button" class="type-chip" data-type="TV_Show">TV Shows</button>
-                <button type="button" class="type-chip" data-type="Book">Books</button>
-            </div>
+        <div>
+            <div class="hero-kicker">Curated Catalog · Archive</div>
+            <h1 class="hero-title">Films, series &amp; books <em>worth keeping.</em></h1>
+            <p class="hero-sub mb-0">
+                Filter by mood, decade, genre, or rating — your personal corner for cinema, television, and literature.
+            </p>
         </div>
     </header>
 
