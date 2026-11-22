@@ -449,6 +449,46 @@
             font-size: 0.82rem;
             color: #dce4ee;
         }
+
+        .extra-filters-drawer {
+            margin-top: 1rem;
+            padding-top: 1rem;
+            border-top: 1px solid var(--border-subtle);
+        }
+
+        .btn-extra-toggle {
+            border: 1px solid var(--border-strong);
+            color: var(--text-primary);
+            border-radius: 999px;
+            padding: 0.5rem 0.95rem;
+            font-size: 0.84rem;
+            font-weight: 600;
+            background: rgba(255, 255, 255, 0.03);
+            transition: all 0.18s ease;
+            white-space: nowrap;
+        }
+
+        .btn-extra-toggle:hover,
+        .btn-extra-toggle.open {
+            border-color: rgba(0, 224, 84, 0.55);
+            color: var(--accent-green);
+            background: rgba(0, 224, 84, 0.08);
+        }
+
+        .extra-count-pill {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 1.2rem;
+            height: 1.2rem;
+            padding: 0 0.32rem;
+            margin-left: 0.4rem;
+            border-radius: 999px;
+            background: var(--accent-green);
+            color: #08120c;
+            font-size: 0.72rem;
+            font-weight: 700;
+        }
     </style>
 </head>
 <body>
@@ -473,7 +513,7 @@
 <main class="container pb-5">
     <header class="hero-section">
         <div>
-            <div class="hero-kicker">Curated Catalog · Archive</div>
+
             <h1 class="hero-title">Films, series &amp; books <em>worth keeping.</em></h1>
             <p class="hero-sub mb-0">
                 Filter by mood, decade, genre, or rating — your personal corner for cinema, television, and literature.
@@ -491,20 +531,11 @@
                         <input type="text" class="form-control mediary-input search-pill-input" id="search" name="q" placeholder="Inception, Dune, Breaking Bad...">
                     </div>
                 </div>
-                <div class="col-6 col-md-3 col-lg-2">
-                    <label for="mediaType" class="form-label filter-label">Format</label>
-                    <select class="form-select mediary-select" id="mediaType" name="media_type">
-                        <option value="">All Formats</option>
-                        <option value="Movie">Movie</option>
-                        <option value="TV_Show">TV Show</option>
-                        <option value="Book">Book</option>
-                    </select>
-                </div>
                 <div class="col-6 col-md-4 col-lg-3">
                     <label for="genre" class="form-label filter-label">Genre</label>
                     <input type="text" class="form-control mediary-input" id="genre" name="genre" placeholder="Sci-Fi, Drama, Noir...">
                 </div>
-                <div class="col-md-4 col-lg-3">
+                <div class="col-6 col-md-3 col-lg-2">
                     <label for="sort" class="form-label filter-label">Sort Order</label>
                     <select class="form-select mediary-select" id="sort" name="sort">
                         <option value="title_asc">Title (A → Z)</option>
@@ -513,37 +544,44 @@
                         <option value="rating_desc">Rating (Highest)</option>
                     </select>
                 </div>
-
-                <div class="col-6 col-sm-3 col-lg-2">
-                    <label for="yearFrom" class="form-label filter-label">Year From</label>
-                    <input type="number" class="form-control mediary-input" id="yearFrom" name="year_from" min="1" max="9999" placeholder="1960">
-                </div>
-                <div class="col-6 col-sm-3 col-lg-2">
-                    <label for="yearTo" class="form-label filter-label">Year To</label>
-                    <input type="number" class="form-control mediary-input" id="yearTo" name="year_to" min="1" max="9999" placeholder="2026">
-                </div>
-                <div class="col-6 col-sm-3 col-lg-2">
-                    <label for="minRating" class="form-label filter-label">Min Rating</label>
-                    <input type="number" class="form-control mediary-input" id="minRating" name="min_rating" min="0" max="10" step="0.5" placeholder="0 – 10">
-                </div>
-                <div class="col-6 col-sm-3 col-lg-2">
-                    <label for="limit" class="form-label filter-label">Show</label>
-                    <select class="form-select mediary-select" id="limit" name="limit">
-                        <option value="10">10 titles</option>
-                        <option value="25">25 titles</option>
-                        <option value="50" selected>50 titles</option>
-                    </select>
-                </div>
-                <div class="col-lg-4 d-flex gap-2">
-                    <button type="submit" class="btn-pill-accent flex-grow-1 py-2" id="applyFiltersBtn">Apply Filters</button>
+                <div class="col-lg-3 d-flex gap-2">
+                    <button type="submit" class="btn-pill-accent flex-grow-1 py-2" id="applyFiltersBtn">Apply</button>
+                    <button type="button" class="btn-extra-toggle" id="toggleExtraFiltersBtn" aria-expanded="false" aria-controls="extraFiltersDrawer">
+                        + Filters<span id="extraFilterCount" class="extra-count-pill d-none">0</span>
+                    </button>
                     <button type="button" class="btn-pill-ghost py-2 px-3" id="resetFiltersBtn">Reset</button>
+                </div>
+            </div>
+
+            <div id="extraFiltersDrawer" class="extra-filters-drawer d-none">
+                <div class="row g-3 align-items-end">
+                    <div class="col-6 col-md-3">
+                        <label for="yearFrom" class="form-label filter-label">Year From</label>
+                        <input type="number" class="form-control mediary-input" id="yearFrom" name="year_from" min="1" max="9999" placeholder="1960">
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <label for="yearTo" class="form-label filter-label">Year To</label>
+                        <input type="number" class="form-control mediary-input" id="yearTo" name="year_to" min="1" max="9999" placeholder="2026">
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <label for="minRating" class="form-label filter-label">Min Rating (0–10)</label>
+                        <input type="number" class="form-control mediary-input" id="minRating" name="min_rating" min="0" max="10" step="0.5" placeholder="0 – 10">
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <label for="limit" class="form-label filter-label">Show</label>
+                        <select class="form-select mediary-select" id="limit" name="limit">
+                            <option value="10">10 titles</option>
+                            <option value="25">25 titles</option>
+                            <option value="50" selected>50 titles</option>
+                        </select>
+                    </div>
                 </div>
             </div>
         </form>
     </section>
 
     <div class="results-meta">
-        <h2 class="results-heading">In The Catalog</h2>
+        <h2 class="results-heading" id="resultsHeading">In The Catalog</h2>
         <span id="resultCount" class="count-badge">Loading...</span>
     </div>
 
@@ -557,23 +595,55 @@
 
     const form = document.getElementById("catalogFilterForm");
     const resultsRoot = document.getElementById("results");
+    const resultsHeading = document.getElementById("resultsHeading");
+    const searchInput = document.getElementById("search");
     const errorAlert = document.getElementById("errorAlert");
     const resultCount = document.getElementById("resultCount");
     const resetBtn = document.getElementById("resetFiltersBtn");
-    const mediaTypeSelect = document.getElementById("mediaType");
+    const toggleExtraBtn = document.getElementById("toggleExtraFiltersBtn");
+    const extraFiltersDrawer = document.getElementById("extraFiltersDrawer");
+    const extraFilterCount = document.getElementById("extraFilterCount");
     const typeChips = Array.from(document.querySelectorAll(".type-chip"));
 
-    function syncTypeChips(selectedValue) {
+    let activeMediaType = "";
+
+    const tabMeta = {
+        "": { heading: "In The Catalog", placeholder: "Inception, Dune, Breaking Bad..." },
+        "Movie": { heading: "Films", placeholder: "Search films by title..." },
+        "TV_Show": { heading: "TV Shows", placeholder: "Search TV shows by title..." },
+        "Book": { heading: "Books", placeholder: "Search books by title..." }
+    };
+
+    function syncActiveTab(selectedValue) {
+        activeMediaType = selectedValue;
         for (const chip of typeChips) {
             chip.classList.toggle("active", chip.dataset.type === selectedValue);
+        }
+        const meta = tabMeta[selectedValue] || tabMeta[""];
+        resultsHeading.textContent = meta.heading;
+        searchInput.placeholder = meta.placeholder;
+    }
+
+    function updateExtraFilterBadge() {
+        let count = 0;
+        if (document.getElementById("yearFrom").value.trim() !== "") count++;
+        if (document.getElementById("yearTo").value.trim() !== "") count++;
+        if (document.getElementById("minRating").value.trim() !== "") count++;
+        if (document.getElementById("limit").value !== "50") count++;
+
+        if (count > 0) {
+            extraFilterCount.textContent = String(count);
+            extraFilterCount.classList.remove("d-none");
+        } else {
+            extraFilterCount.classList.add("d-none");
         }
     }
 
     function buildQueryParams() {
         const params = new URLSearchParams();
         const fields = [
-            ["q", document.getElementById("search").value],
-            ["media_type", mediaTypeSelect.value],
+            ["q", searchInput.value],
+            ["media_type", activeMediaType],
             ["genre", document.getElementById("genre").value],
             ["year_from", document.getElementById("yearFrom").value],
             ["year_to", document.getElementById("yearTo").value],
@@ -769,19 +839,25 @@
 
     for (const chip of typeChips) {
         chip.addEventListener("click", () => {
-            const selected = chip.dataset.type;
-            mediaTypeSelect.value = selected;
-            syncTypeChips(selected);
+            syncActiveTab(chip.dataset.type);
             loadMedia();
         });
     }
 
-    mediaTypeSelect.addEventListener("change", () => {
-        syncTypeChips(mediaTypeSelect.value);
+    toggleExtraBtn.addEventListener("click", () => {
+        const isHidden = extraFiltersDrawer.classList.toggle("d-none");
+        toggleExtraBtn.classList.toggle("open", !isHidden);
+        toggleExtraBtn.setAttribute("aria-expanded", String(!isHidden));
     });
+
+    for (const id of ["yearFrom", "yearTo", "minRating", "limit"]) {
+        document.getElementById(id).addEventListener("input", updateExtraFilterBadge);
+        document.getElementById(id).addEventListener("change", updateExtraFilterBadge);
+    }
 
     form.addEventListener("submit", (event) => {
         event.preventDefault();
+        updateExtraFilterBadge();
         loadMedia();
     });
 
@@ -789,10 +865,12 @@
         form.reset();
         document.getElementById("limit").value = "50";
         document.getElementById("sort").value = "title_asc";
-        syncTypeChips("");
+        updateExtraFilterBadge();
         loadMedia();
     });
 
+    syncActiveTab("");
+    updateExtraFilterBadge();
     loadAuthNav();
     loadMedia();
 </script>
