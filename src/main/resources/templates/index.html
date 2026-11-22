@@ -589,19 +589,15 @@
 
             <div id="extraFiltersDrawer" class="extra-filters-drawer d-none">
                 <div class="row g-3 align-items-end">
-                    <div class="col-6 col-md-3">
-                        <label for="yearFrom" class="form-label filter-label">Year From</label>
-                        <input type="number" class="form-control mediary-input" id="yearFrom" name="year_from" min="1" max="9999" placeholder="1960">
+                    <div class="col-6 col-md-4">
+                        <label for="releaseYear" class="form-label filter-label">Release Year</label>
+                        <input type="number" class="form-control mediary-input" id="releaseYear" name="release_year" min="1" max="9999" placeholder="e.g. 2010">
                     </div>
-                    <div class="col-6 col-md-3">
-                        <label for="yearTo" class="form-label filter-label">Year To</label>
-                        <input type="number" class="form-control mediary-input" id="yearTo" name="year_to" min="1" max="9999" placeholder="2026">
-                    </div>
-                    <div class="col-6 col-md-3">
+                    <div class="col-6 col-md-4">
                         <label for="minRating" class="form-label filter-label">Min Rating (0–10)</label>
                         <input type="number" class="form-control mediary-input" id="minRating" name="min_rating" min="0" max="10" step="0.5" placeholder="0 – 10">
                     </div>
-                    <div class="col-6 col-md-3">
+                    <div class="col-12 col-md-4">
                         <label for="limit" class="form-label filter-label">Show</label>
                         <select class="form-select mediary-select" id="limit" name="limit">
                             <option value="10">10 titles</option>
@@ -671,8 +667,7 @@
 
     function updateExtraFilterBadge() {
         let count = 0;
-        if (document.getElementById("yearFrom").value.trim() !== "") count++;
-        if (document.getElementById("yearTo").value.trim() !== "") count++;
+        if (document.getElementById("releaseYear").value.trim() !== "") count++;
         if (document.getElementById("minRating").value.trim() !== "") count++;
         if (document.getElementById("limit").value !== "50") count++;
 
@@ -687,12 +682,13 @@
     function buildQueryParams() {
         const params = new URLSearchParams();
         const effectiveMediaType = activeMediaType !== "" ? activeMediaType : allFormatFilter.value;
+        const releaseYear = document.getElementById("releaseYear").value.trim();
         const fields = [
             ["q", searchInput.value],
             ["media_type", effectiveMediaType],
             ["genre", document.getElementById("genre").value],
-            ["year_from", document.getElementById("yearFrom").value],
-            ["year_to", document.getElementById("yearTo").value],
+            ["year_from", releaseYear],
+            ["year_to", releaseYear],
             ["min_rating", document.getElementById("minRating").value],
             ["sort", document.getElementById("sort").value],
             ["limit", document.getElementById("limit").value]
@@ -896,7 +892,7 @@
         toggleExtraBtn.setAttribute("aria-expanded", String(!isHidden));
     });
 
-    for (const id of ["yearFrom", "yearTo", "minRating", "limit"]) {
+    for (const id of ["releaseYear", "minRating", "limit"]) {
         document.getElementById(id).addEventListener("input", updateExtraFilterBadge);
         document.getElementById(id).addEventListener("change", updateExtraFilterBadge);
     }
