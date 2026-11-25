@@ -1299,6 +1299,14 @@
                 window.location.reload();
             });
 
+            if (user.role === "Admin") {
+                const adminLink = document.createElement("a");
+                adminLink.href = "/admin/media";
+                adminLink.className = "btn-pill-accent";
+                adminLink.textContent = "Admin";
+                nav.append(adminLink);
+            }
+
             nav.append(chip, logoutBtn);
         } catch (_) {
             // Keep default Sign in / Create account buttons when unauthenticated.
