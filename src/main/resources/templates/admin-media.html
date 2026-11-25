@@ -355,7 +355,25 @@
 
                     <div class="mb-3">
                         <label for="genre" class="form-label field-label">Genre</label>
-                        <input type="text" class="form-control mediary-input" id="genre" maxlength="80" placeholder="Sci-Fi, Drama...">
+                        <select class="form-select mediary-select" id="genre">
+                            <option value="">Select genre...</option>
+                            <option value="Action">Action</option>
+                            <option value="Adventure">Adventure</option>
+                            <option value="Animation">Animation</option>
+                            <option value="Biography">Biography</option>
+                            <option value="Comedy">Comedy</option>
+                            <option value="Crime">Crime</option>
+                            <option value="Documentary">Documentary</option>
+                            <option value="Drama">Drama</option>
+                            <option value="Fantasy">Fantasy</option>
+                            <option value="Historical">Historical</option>
+                            <option value="Horror">Horror</option>
+                            <option value="Mystery">Mystery</option>
+                            <option value="Non-Fiction">Non-Fiction</option>
+                            <option value="Romance">Romance</option>
+                            <option value="Sci-Fi">Sci-Fi</option>
+                            <option value="Thriller">Thriller</option>
+                        </select>
                     </div>
 
                     <div class="mb-3">
@@ -547,7 +565,15 @@
             editingMediaId.value = String(item.media_id);
             document.getElementById("title").value = item.title || "";
             document.getElementById("releaseYear").value = item.release_year != null ? String(item.release_year) : "";
-            document.getElementById("genre").value = item.genre || "";
+            const genreSelect = document.getElementById("genre");
+            const itemGenre = item.genre || "";
+            if (itemGenre && !Array.from(genreSelect.options).some((opt) => opt.value === itemGenre)) {
+                const extraOpt = document.createElement("option");
+                extraOpt.value = itemGenre;
+                extraOpt.textContent = itemGenre;
+                genreSelect.append(extraOpt);
+            }
+            genreSelect.value = itemGenre;
             document.getElementById("summary").value = item.summary || "";
             mediaTypeSelect.value = item.media_type;
             mediaTypeSelect.disabled = true;
