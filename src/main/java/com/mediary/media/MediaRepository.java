@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 @Repository
 public class MediaRepository {
@@ -149,5 +150,65 @@ public class MediaRepository {
         }
 
         return options;
+    }
+
+    public Optional<Map<String, Object>> findByIdWithDetails(long mediaId) {
+        String sql = """
+                SELECT
+                    m.media_id,
+                    m.title,
+                    m.release_year,
+                    m.genre,
+                    m.summary,
+                    m.media_type,
+                    m.average_rating,
+                    m.total_vote_count,
+                    mv.duration_minutes,
+                    mv.director,
+                    tv.season_count,
+                    tv.episode_count,
+                    b.page_count,
+                    b.author,
+                    b.publisher
+                FROM media m
+                LEFT JOIN movie mv ON mv.media_id = m.media_id
+                LEFT JOIN tv_show tv ON tv.media_id = m.media_id
+                LEFT JOIN book b ON b.media_id = m.media_id
+                WHERE m.media_id = ?
+                """;
+
+        List<Map<String, Object>> rows = jdbc.queryForList(sql, mediaId);
+        if (rows.isEmpty()) {
+            return Optional.empty();
+        }
+
+        Map<String, Object> row = rows.get(0);
+        String mediaType = String.valueOf(row.get("media_type"));
+
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("media_id", row.get("media_id"));
+        result.put("title", row.get("title"));
+        result.put("release_year", row.get("release_year"));
+        result.put("genre", row.get("genre"));
+        result.put("summary", row.get("summary"));
+        result.put("media_type", mediaType);
+        result.put("average_rating", row.get("average_rating"));
+        result.put("total_vote_count", row.get("total_vote_count"));
+
+        Map<String, Object> details = new LinkedHashMap<>();
+        if ("Movie".equals(mediaType)) {
+            details.put("duration_minutes", row.get("duration_minutes"));
+            details.put("director", row.get("director"));
+        } else if ("TV_Show".equals(mediaType)) {
+            details.put("season_count", row.get("season_count"));
+            details.put("episode_count", row.get("episode_count"));
+        } else if ("Book".equals(mediaType)) {
+            details.put("page_count", row.get("page_count"));
+            details.put("author", row.get("author"));
+            details.put("publisher", row.get("publisher"));
+        }
+        result.put("details", details);
+
+        return Optional.of(result);
     }
 }

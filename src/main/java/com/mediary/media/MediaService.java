@@ -97,6 +97,14 @@ public class MediaService {
         return mediaRepository.findFilterOptions(normalizedType);
     }
 
+    public Map<String, Object> getMediaDetail(Long mediaId) {
+        if (mediaId == null || mediaId <= 0) {
+            throw new MediaValidationException("media_id must be a positive integer");
+        }
+        return mediaRepository.findByIdWithDetails(mediaId)
+                .orElseThrow(() -> new MediaNotFoundException("Media not found with id: " + mediaId));
+    }
+
     private String normalizeBlank(String value) {
         if (value == null) {
             return null;

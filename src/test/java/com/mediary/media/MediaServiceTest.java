@@ -229,4 +229,101 @@ class MediaServiceTest {
         );
         verifyNoInteractions(jdbc);
     }
+
+    @Test
+    void shouldReturnMovieDetailWithJoinedSubtypeFields() {
+        Map<String, Object> row = new java.util.HashMap<>();
+        row.put("media_id", 1L);
+        row.put("title", "Inception");
+        row.put("release_year", 2010);
+        row.put("genre", "Sci-Fi");
+        row.put("summary", "Dream exploration");
+        row.put("media_type", "Movie");
+        row.put("average_rating", new BigDecimal("8.50"));
+        row.put("total_vote_count", 12);
+        row.put("duration_minutes", 148);
+        row.put("director", "Christopher Nolan");
+
+        when(jdbc.queryForList(anyString(), eq(1L))).thenReturn(List.of(row));
+
+        Map<String, Object> detail = mediaService.getMediaDetail(1L);
+
+        assertEquals(1L, detail.get("media_id"));
+        assertEquals("Inception", detail.get("title"));
+        assertEquals("Movie", detail.get("media_type"));
+        assertEquals(12, detail.get("total_vote_count"));
+        @SuppressWarnings("unchecked")
+        Map<String, Object> sub = (Map<String, Object>) detail.get("details");
+        assertEquals(148, sub.get("duration_minutes"));
+        assertEquals("Christopher Nolan", sub.get("director"));
+        assertEquals(2, sub.size());
+    }
+
+    @Test
+    void shouldReturnTvShowDetailWithJoinedSubtypeFields() {
+        Map<String, Object> row = new java.util.HashMap<>();
+        row.put("media_id", 2L);
+        row.put("title", "Breaking Bad");
+        row.put("release_year", 2008);
+        row.put("genre", "Drama");
+        row.put("summary", "Crime drama series");
+        row.put("media_type", "TV_Show");
+        row.put("average_rating", new BigDecimal("9.40"));
+        row.put("total_vote_count", 30);
+        row.put("season_count", 5);
+        row.put("episode_count", 62);
+
+        when(jdbc.queryForList(anyString(), eq(2L))).thenReturn(List.of(row));
+
+        Map<String, Object> detail = mediaService.getMediaDetail(2L);
+
+        assertEquals("TV_Show", detail.get("media_type"));
+        @SuppressWarnings("unchecked")
+        Map<String, Object> sub = (Map<String, Object>) detail.get("details");
+        assertEquals(5, sub.get("season_count"));
+        assertEquals(62, sub.get("episode_count"));
+        assertEquals(2, sub.size());
+    }
+
+    @Test
+    void shouldReturnBookDetailWithNullablePublisher() {
+        Map<String, Object> row = new java.util.HashMap<>();
+        row.put("media_id", 3L);
+        row.put("title", "Dune");
+        row.put("release_year", 1965);
+        row.put("genre", "Sci-Fi");
+        row.put("summary", "Science fiction novel");
+        row.put("media_type", "Book");
+        row.put("average_rating", new BigDecimal("0.00"));
+        row.put("total_vote_count", 0);
+        row.put("page_count", 412);
+        row.put("author", "Frank Herbert");
+        row.put("publisher", null);
+
+        when(jdbc.queryForList(anyString(), eq(3L))).thenReturn(List.of(row));
+
+        Map<String, Object> detail = mediaService.getMediaDetail(3L);
+
+        assertEquals("Book", detail.get("media_type"));
+        @SuppressWarnings("unchecked")
+        Map<String, Object> sub = (Map<String, Object>) detail.get("details");
+        assertEquals(412, sub.get("page_count"));
+        assertEquals("Frank Herbert", sub.get("author"));
+        assertTrue(sub.containsKey("publisher"));
+        assertNull(sub.get("publisher"));
+    }
+
+    @Test
+    void shouldThrowNotFoundWhenMediaIdDoesNotExist() {
+        when(jdbc.queryForList(anyString(), eq(999L))).thenReturn(List.of());
+
+        assertThrows(MediaNotFoundException.class, () -> mediaService.getMediaDetail(999L));
+    }
+
+    @Test
+    void shouldRejectNonPositiveMediaId() {
+        assertThrows(MediaValidationException.class, () -> mediaService.getMediaDetail(0L));
+        assertThrows(MediaValidationException.class, () -> mediaService.getMediaDetail(-3L));
+        verifyNoInteractions(jdbc);
+    }
 }

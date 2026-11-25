@@ -558,6 +558,164 @@
             color: var(--text-primary);
             margin-bottom: 0.35rem;
         }
+
+        .poster-card-link {
+            text-decoration: none;
+            color: inherit;
+            display: block;
+            height: 100%;
+        }
+
+        .poster-card-link:hover {
+            color: inherit;
+        }
+
+        .card-cta {
+            font-size: 0.74rem;
+            color: var(--text-muted);
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            font-weight: 600;
+            transition: color 0.15s ease;
+        }
+
+        .poster-card:hover .card-cta {
+            color: var(--accent-green);
+        }
+
+        /* Media Detail View (matches Letterboxd x Spotify aesthetic) */
+        .detail-hero-card {
+            background: rgba(20, 25, 34, 0.86);
+            border: 1px solid var(--border-subtle);
+            border-radius: 20px;
+            padding: 1.75rem;
+            box-shadow: 0 24px 56px rgba(0, 0, 0, 0.42);
+        }
+
+        .detail-poster {
+            position: relative;
+            min-height: 330px;
+            border-radius: 14px;
+            padding: 1.25rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+        }
+
+        .detail-poster::after {
+            content: "";
+            position: absolute;
+            width: 240px;
+            height: 240px;
+            border-radius: 50%;
+            right: -70px;
+            bottom: -80px;
+            background: radial-gradient(circle, rgba(255, 255, 255, 0.2), transparent 70%);
+            pointer-events: none;
+        }
+
+        .detail-title {
+            font-family: 'Instrument Serif', Georgia, serif;
+            font-size: clamp(2.2rem, 4.5vw, 3.3rem);
+            line-height: 1.05;
+            color: #fff;
+            margin-bottom: 0.5rem;
+        }
+
+        .detail-subtitle {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            margin-bottom: 1.25rem;
+        }
+
+        .rating-box {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.75rem;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--border-subtle);
+            border-radius: 12px;
+            padding: 0.65rem 1rem;
+            margin-bottom: 1.35rem;
+        }
+
+        .rating-score {
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: var(--accent-green);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .summary-text {
+            color: #d6dfe9;
+            font-size: 0.98rem;
+            line-height: 1.65;
+            margin-bottom: 1.5rem;
+        }
+
+        .spec-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 0.85rem;
+        }
+
+        .spec-card {
+            background: rgba(12, 15, 20, 0.55);
+            border: 1px solid var(--border-subtle);
+            border-radius: 12px;
+            padding: 0.85rem 1rem;
+        }
+
+        .spec-label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.12em;
+            color: var(--text-muted);
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+        }
+
+        .spec-value {
+            font-size: 0.98rem;
+            font-weight: 600;
+            color: #fff;
+        }
+
+        .section-divider {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: 2.25rem 0 1rem;
+            padding-bottom: 0.6rem;
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        .review-card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            border-radius: 14px;
+            padding: 1.15rem 1.25rem;
+        }
+
+        .review-author {
+            font-weight: 700;
+            color: #fff;
+            font-size: 0.92rem;
+        }
+
+        .review-date {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+        }
+
+        .review-text {
+            color: #d4dde8;
+            font-size: 0.92rem;
+            line-height: 1.55;
+            margin: 0.65rem 0 0;
+        }
     </style>
 </head>
 <body>
@@ -579,7 +737,7 @@
     </div>
 </nav>
 
-<section class="browse-bar-wrap" aria-label="Browse filters">
+<section class="browse-bar-wrap" id="browseBarSection" aria-label="Browse filters">
     <div class="container">
         <div class="browse-bar">
             <div class="browse-left">
@@ -596,22 +754,38 @@
 </section>
 
 <main class="container pb-5">
-    <header class="hero-section">
-        <div>
-            <h1 class="hero-title">Films, series &amp; books <em>worth keeping.</em></h1>
-            <p class="hero-sub mb-0">
-                Filter by year, genre, rating, or creator — your personal corner for cinema, television, and literature.
-            </p>
-        </div>
-    </header>
+    <div id="catalogView">
+        <header class="hero-section">
+            <div>
+                <h1 class="hero-title">Films, series &amp; books <em>worth keeping.</em></h1>
+                <p class="hero-sub mb-0">
+                    Filter by year, genre, rating, or creator — your personal corner for cinema, television, and literature.
+                </p>
+            </div>
+        </header>
 
-    <div class="results-meta">
-        <h2 class="results-heading" id="resultsHeading">In The Catalog</h2>
-        <span id="resultCount" class="count-badge">Loading...</span>
+        <div class="results-meta">
+            <h2 class="results-heading" id="resultsHeading">In The Catalog</h2>
+            <span id="resultCount" class="count-badge">Loading...</span>
+        </div>
+
+        <div id="errorAlert" class="mediary-alert d-none mb-3" role="alert"></div>
+        <div id="results" class="row g-4"></div>
     </div>
 
-    <div id="errorAlert" class="mediary-alert d-none mb-3" role="alert"></div>
-    <div id="results" class="row g-4"></div>
+    <div id="detailView" class="py-4 d-none">
+        <div class="mb-3">
+            <button type="button" id="backToCatalogBtn" class="btn-pill-ghost">&larr; Back to Catalog</button>
+        </div>
+        <div id="detailRoot"></div>
+        <section id="reviewsSection" class="d-none">
+            <div class="section-divider">
+                <h2 class="results-heading">Community Reviews</h2>
+                <span id="reviewCount" class="count-badge"></span>
+            </div>
+            <div id="reviewsRoot" class="d-flex flex-column gap-3"></div>
+        </section>
+    </div>
 </main>
 
 <script th:inline="javascript">
@@ -972,6 +1146,17 @@
             const col = document.createElement("div");
             col.className = "col-sm-6 col-lg-4";
 
+            const link = document.createElement("a");
+            link.className = "poster-card-link";
+            link.href = "/?media=" + encodeURIComponent(item.media_id);
+            link.addEventListener("click", (event) => {
+                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+                    return;
+                }
+                event.preventDefault();
+                openMediaDetail(item.media_id, true);
+            });
+
             const card = document.createElement("article");
             card.className = "poster-card";
 
@@ -1018,9 +1203,18 @@
             }
 
             metaRow.append(genrePill, ratingEl);
-            body.append(metaRow);
+
+            const ctaRow = document.createElement("div");
+            ctaRow.className = "d-flex justify-content-end mt-1";
+            const cta = document.createElement("span");
+            cta.className = "card-cta";
+            cta.textContent = "View details \u2192";
+            ctaRow.append(cta);
+
+            body.append(metaRow, ctaRow);
             card.append(art, body);
-            col.append(card);
+            link.append(card);
+            col.append(link);
             resultsRoot.append(col);
         }
     }
@@ -1111,11 +1305,314 @@
         }
     }
 
+    const browseBarSection = document.getElementById("browseBarSection");
+    const catalogView = document.getElementById("catalogView");
+    const detailView = document.getElementById("detailView");
+    const detailRoot = document.getElementById("detailRoot");
+    const reviewsSection = document.getElementById("reviewsSection");
+    const reviewsRoot = document.getElementById("reviewsRoot");
+    const reviewCount = document.getElementById("reviewCount");
+    const backToCatalogBtn = document.getElementById("backToCatalogBtn");
+
+    function buildSpecsForMedia(item) {
+        const d = item.details || {};
+        if (item.media_type === "Movie") {
+            return [
+                { label: "Director", value: d.director || "Unknown" },
+                { label: "Runtime", value: d.duration_minutes != null ? d.duration_minutes + " min" : "Unknown" }
+            ];
+        }
+        if (item.media_type === "TV_Show") {
+            return [
+                { label: "Seasons", value: d.season_count != null ? String(d.season_count) : "Unknown" },
+                { label: "Episodes", value: d.episode_count != null ? String(d.episode_count) : "Unknown" }
+            ];
+        }
+        if (item.media_type === "Book") {
+            return [
+                { label: "Author", value: d.author || "Unknown" },
+                { label: "Publisher", value: d.publisher || "Independent / Unlisted" },
+                { label: "Pages", value: d.page_count != null ? d.page_count + " pages" : "Unknown" }
+            ];
+        }
+        return [];
+    }
+
+    function showCatalogView(pushUrl) {
+        detailView.classList.add("d-none");
+        catalogView.classList.remove("d-none");
+        browseBarSection.classList.remove("d-none");
+        document.title = "Mediary — Curated Film, Series & Reading Diary";
+        if (pushUrl) {
+            const targetUrl = activeTab ? "/?type=" + encodeURIComponent(activeTab) : "/";
+            window.history.pushState({ view: "catalog", tab: activeTab }, "", targetUrl);
+        }
+    }
+
+    function renderDetailNotFound(message) {
+        detailRoot.replaceChildren();
+        reviewsSection.classList.add("d-none");
+
+        const box = document.createElement("div");
+        box.className = "empty-state";
+
+        const title = document.createElement("div");
+        title.className = "empty-state-title";
+        title.textContent = "Title not found";
+
+        const note = document.createElement("p");
+        note.className = "mb-0 small";
+        note.textContent = message || "This media entry does not exist in the catalog.";
+
+        box.append(title, note);
+        detailRoot.append(box);
+    }
+
+    function renderMediaDetail(item) {
+        document.title = item.title + " — Mediary";
+        detailRoot.replaceChildren();
+
+        const card = document.createElement("article");
+        card.className = "detail-hero-card";
+
+        const row = document.createElement("div");
+        row.className = "row g-4 align-items-stretch";
+
+        const leftCol = document.createElement("div");
+        leftCol.className = "col-md-4 col-lg-3";
+
+        const poster = document.createElement("div");
+        poster.className = "detail-poster h-100 " + posterClassForItem(item);
+
+        const posterTop = document.createElement("div");
+        posterTop.className = "d-flex justify-content-between align-items-center";
+
+        const typeTag = document.createElement("span");
+        typeTag.className = "type-tag";
+        typeTag.textContent = formatTypeLabel(item.media_type);
+
+        const yearStamp = document.createElement("span");
+        yearStamp.className = "year-stamp";
+        yearStamp.textContent = item.release_year != null ? String(item.release_year) : "\u2014";
+
+        posterTop.append(typeTag, yearStamp);
+
+        const posterTitle = document.createElement("div");
+        posterTitle.className = "poster-monogram";
+        posterTitle.textContent = item.title;
+
+        poster.append(posterTop, posterTitle);
+        leftCol.append(poster);
+
+        const rightCol = document.createElement("div");
+        rightCol.className = "col-md-8 col-lg-9 d-flex flex-column";
+
+        const heading = document.createElement("h1");
+        heading.className = "detail-title";
+        heading.textContent = item.title;
+
+        const sub = document.createElement("div");
+        sub.className = "detail-subtitle";
+        const parts = [formatTypeLabel(item.media_type)];
+        if (item.release_year != null) parts.push(String(item.release_year));
+        if (item.genre) parts.push(item.genre);
+        sub.textContent = parts.join(" \u00B7 ");
+
+        const ratingWrap = document.createElement("div");
+        ratingWrap.className = "rating-box align-self-start";
+
+        const avg = Number(item.average_rating ?? 0);
+        const votes = Number(item.total_vote_count ?? 0);
+
+        if (votes > 0 || avg > 0) {
+            ratingWrap.append(createStarBar(avg));
+            const score = document.createElement("span");
+            score.className = "rating-score";
+            score.textContent = avg.toFixed(2) + " / 10";
+            const voteText = document.createElement("span");
+            voteText.className = "small text-secondary";
+            voteText.textContent = "(" + votes + (votes === 1 ? " rating)" : " ratings)");
+            ratingWrap.append(score, voteText);
+        } else {
+            const unrated = document.createElement("span");
+            unrated.className = "small text-secondary";
+            unrated.textContent = "No community ratings yet";
+            ratingWrap.append(unrated);
+        }
+
+        const summary = document.createElement("p");
+        summary.className = "summary-text";
+        summary.textContent = item.summary || "No synopsis available for this title yet.";
+
+        const specGrid = document.createElement("div");
+        specGrid.className = "spec-grid mt-auto";
+
+        for (const spec of buildSpecsForMedia(item)) {
+            const sc = document.createElement("div");
+            sc.className = "spec-card";
+            const sl = document.createElement("div");
+            sl.className = "spec-label";
+            sl.textContent = spec.label;
+            const sv = document.createElement("div");
+            sv.className = "spec-value";
+            sv.textContent = spec.value;
+            sc.append(sl, sv);
+            specGrid.append(sc);
+        }
+
+        rightCol.append(heading, sub, ratingWrap, summary, specGrid);
+        row.append(leftCol, rightCol);
+        card.append(row);
+        detailRoot.append(card);
+    }
+
+    function renderReviews(reviews, unavailable) {
+        reviewsSection.classList.remove("d-none");
+        reviewsRoot.replaceChildren();
+
+        if (unavailable || !Array.isArray(reviews) || reviews.length === 0) {
+            reviewCount.textContent = "0 reviews";
+            const box = document.createElement("div");
+            box.className = "empty-state";
+
+            const title = document.createElement("div");
+            title.className = "empty-state-title";
+            title.textContent = "No public reviews yet.";
+
+            const note = document.createElement("p");
+            note.className = "mb-0 small";
+            note.textContent = unavailable
+                ? "Public reviews will appear here automatically once the Reviews API is connected."
+                : "Be the first to rate and review this title.";
+
+            box.append(title, note);
+            reviewsRoot.append(box);
+            return;
+        }
+
+        reviewCount.textContent = reviews.length === 1 ? "1 review" : reviews.length + " reviews";
+
+        for (const rev of reviews) {
+            const card = document.createElement("div");
+            card.className = "review-card";
+
+            const top = document.createElement("div");
+            top.className = "d-flex flex-wrap justify-content-between align-items-center gap-2";
+
+            const author = document.createElement("span");
+            author.className = "review-author";
+            author.textContent = rev.username || "Member";
+
+            const metaRight = document.createElement("div");
+            metaRight.className = "d-flex align-items-center gap-3";
+
+            if (rev.rating != null) {
+                const score = document.createElement("span");
+                score.className = "rating-score";
+                score.style.fontSize = "0.9rem";
+                score.append(createStarBar(Number(rev.rating)), document.createTextNode(" " + rev.rating + "/10"));
+                metaRight.append(score);
+            }
+
+            if (rev.created_at) {
+                const dateEl = document.createElement("span");
+                dateEl.className = "review-date";
+                dateEl.textContent = String(rev.created_at).slice(0, 10);
+                metaRight.append(dateEl);
+            }
+
+            top.append(author, metaRight);
+            card.append(top);
+
+            if (rev.review_text) {
+                const text = document.createElement("p");
+                text.className = "review-text";
+                text.textContent = rev.review_text;
+                card.append(text);
+            }
+
+            reviewsRoot.append(card);
+        }
+    }
+
+    async function loadDetailReviews(id) {
+        try {
+            const response = await fetch("/api/media/" + encodeURIComponent(id) + "/reviews", {
+                credentials: "same-origin"
+            });
+            if (!response.ok) {
+                renderReviews([], true);
+                return;
+            }
+            const data = await response.json();
+            renderReviews(data, false);
+        } catch (_) {
+            renderReviews([], true);
+        }
+    }
+
+    async function openMediaDetail(mediaId, pushUrl) {
+        closeAllMenus();
+        catalogView.classList.add("d-none");
+        browseBarSection.classList.add("d-none");
+        detailView.classList.remove("d-none");
+        reviewsSection.classList.add("d-none");
+        detailRoot.replaceChildren();
+
+        const loading = document.createElement("div");
+        loading.className = "empty-state";
+        const loadingTitle = document.createElement("div");
+        loadingTitle.className = "empty-state-title";
+        loadingTitle.textContent = "Loading title details...";
+        loading.append(loadingTitle);
+        detailRoot.append(loading);
+
+        if (pushUrl) {
+            window.history.pushState({ view: "detail", mediaId }, "", "/?media=" + encodeURIComponent(mediaId));
+        }
+        window.scrollTo({ top: 0, behavior: "smooth" });
+
+        try {
+            const response = await fetch("/api/media/" + encodeURIComponent(mediaId), {
+                credentials: "same-origin"
+            });
+            const payload = await response.json();
+            if (!response.ok) {
+                renderDetailNotFound(payload.message);
+                return;
+            }
+            renderMediaDetail(payload);
+            loadDetailReviews(mediaId);
+        } catch (err) {
+            renderDetailNotFound("Unable to load details: " + err.message);
+        }
+    }
+
     for (const chip of typeChips) {
         chip.addEventListener("click", () => {
+            showCatalogView(true);
             switchTab(chip.dataset.type);
         });
     }
+
+    backToCatalogBtn.addEventListener("click", () => {
+        showCatalogView(true);
+        if (!resultsRoot.childElementCount) {
+            switchTab(activeTab);
+        }
+    });
+
+    window.addEventListener("popstate", () => {
+        const urlParams = new URLSearchParams(window.location.search);
+        const mediaParam = urlParams.get("media");
+        if (mediaParam) {
+            openMediaDetail(mediaParam, false);
+        } else {
+            const typeParam = urlParams.get("type") || "";
+            showCatalogView(false);
+            switchTab(typeParam);
+        }
+    });
 
     clearFiltersBtn.addEventListener("click", () => {
         resetTabFilters();
@@ -1137,7 +1634,18 @@
     });
 
     loadAuthNav();
-    switchTab("");
+    const initialParams = new URLSearchParams(window.location.search);
+    const initialMediaId = initialParams.get("media");
+    const initialType = initialParams.get("type") || "";
+    const validTabs = new Set(["", "Movie", "TV_Show", "Book"]);
+    const startTab = validTabs.has(initialType) ? initialType : "";
+
+    if (initialMediaId) {
+        activeTab = startTab;
+        openMediaDetail(initialMediaId, false);
+    } else {
+        switchTab(startTab);
+    }
 </script>
 </body>
 </html>
