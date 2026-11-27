@@ -708,6 +708,12 @@
                 window.location.reload();
             });
 
+            const listsLink = document.createElement("a");
+            listsLink.href = "/lists";
+            listsLink.className = "btn-pill-ghost";
+            listsLink.textContent = "My Lists";
+            nav.append(listsLink);
+
             if (user.role === "Admin") {
                 const adminLink = document.createElement("a");
                 adminLink.href = "/admin/media";
