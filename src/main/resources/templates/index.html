@@ -1,15 +1,1651 @@
 <!doctype html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Mediary</title>
-<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"></head>
-<body class="bg-light"><main class="container py-5"><h1>Mediary</h1><p class="text-muted">Movies · TV Shows · Books</p>
-<div class="input-group my-4"><input class="form-control" id="search" placeholder="Search media"><button class="btn btn-dark" onclick="loadMedia()">Search</button></div>
-<div id="results" class="row g-3"></div></main>
-<script>
-async function loadMedia(){const q=document.querySelector('#search').value;const root=document.querySelector('#results');
-try{const response=await fetch('/api/media?q='+encodeURIComponent(q));if(!response.ok)throw new Error('Request failed');const data=await response.json();root.replaceChildren();
-if(!data.length){root.textContent='No media yet. Add demo data using database/02_sample_data.sql.';return;}
-for(const item of data){const col=document.createElement('div');col.className='col-md-4';const card=document.createElement('div');card.className='card p-3 h-100';const title=document.createElement('h5');title.textContent=item.title;const info=document.createElement('p');info.className='mb-0 text-muted';info.textContent=item.media_type+' · '+item.release_year+' · '+item.genre;card.append(title,info);col.append(card);root.append(col);}}
-catch(e){root.textContent='Database or server unavailable: '+e.message;}}
-loadMedia();
-</script></body></html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Mediary — Curated Film, Series &amp; Reading Diary</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --bg-canvas: #0c0f14;
+            --bg-surface: #141922;
+            --bg-surface-hover: #1b222e;
+            --bg-input: #0f131b;
+            --border-subtle: rgba(255, 255, 255, 0.08);
+            --border-strong: rgba(255, 255, 255, 0.16);
+            --text-primary: #f4f6f9;
+            --text-muted: #92a0b3;
+            --accent-green: #00e054;
+            --accent-amber: #ff8000;
+            --accent-blue: #40bcf4;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: var(--bg-canvas);
+            background-image:
+                radial-gradient(ellipse 75% 45% at 15% -5%, rgba(0, 224, 84, 0.09), transparent 60%),
+                radial-gradient(ellipse 65% 40% at 88% 0%, rgba(64, 188, 244, 0.08), transparent 55%),
+                radial-gradient(ellipse 50% 35% at 50% 100%, rgba(255, 128, 0, 0.05), transparent 60%);
+            color: var(--text-primary);
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+            min-height: 100vh;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* Subtle film-grain overlay */
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 9999;
+            opacity: 0.028;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+        }
+
+        /* Sticky frosted topbar */
+        .mediary-nav {
+            position: sticky;
+            top: 0;
+            z-index: 200;
+            background: rgba(12, 15, 20, 0.84);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        .brand-mark {
+            display: inline-flex;
+            align-items: center;
+            text-decoration: none;
+            color: var(--text-primary);
+        }
+
+        .brand-word {
+            font-family: 'Instrument Serif', Georgia, serif;
+            font-size: 1.85rem;
+            letter-spacing: 0.015em;
+            line-height: 1;
+        }
+
+        .header-media-nav {
+            display: flex;
+            align-items: center;
+            gap: 0.35rem;
+            flex-wrap: wrap;
+        }
+
+        .header-nav-link {
+            background: transparent;
+            border: 1px solid transparent;
+            color: var(--text-muted);
+            border-radius: 999px;
+            padding: 0.38rem 0.95rem;
+            font-size: 0.82rem;
+            font-weight: 600;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: color 0.18s ease, background-color 0.18s ease, border-color 0.18s ease;
+        }
+
+        .header-nav-link:hover {
+            color: #fff;
+            background: rgba(255, 255, 255, 0.06);
+        }
+
+        .header-nav-link.active {
+            color: #08120c;
+            background: var(--accent-green);
+            border-color: var(--accent-green);
+        }
+
+        .btn-pill-ghost {
+            border: 1px solid var(--border-strong);
+            color: var(--text-primary);
+            border-radius: 999px;
+            padding: 0.38rem 1rem;
+            font-size: 0.84rem;
+            font-weight: 500;
+            background: transparent;
+            transition: all 0.18s ease;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        .btn-pill-ghost:hover {
+            border-color: var(--text-primary);
+            background: rgba(255, 255, 255, 0.06);
+            color: #fff;
+        }
+
+        .btn-pill-accent {
+            background: var(--accent-green);
+            color: #08120c;
+            border: none;
+            border-radius: 999px;
+            padding: 0.4rem 1.15rem;
+            font-size: 0.84rem;
+            font-weight: 700;
+            transition: transform 0.15s ease, filter 0.15s ease;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        .btn-pill-accent:hover {
+            filter: brightness(1.08);
+            transform: translateY(-1px);
+            color: #08120c;
+        }
+
+        .user-chip {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--border-subtle);
+            border-radius: 999px;
+            padding: 0.32rem 0.85rem;
+            font-size: 0.82rem;
+            color: #dce4ee;
+        }
+
+        /* Letterboxd-style BROWSE BY sub-header bar */
+        .browse-bar-wrap {
+            background: rgba(16, 20, 27, 0.92);
+            border-bottom: 1px solid var(--border-subtle);
+            position: relative;
+            z-index: 150;
+        }
+
+        .browse-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            padding: 0.85rem 0;
+        }
+
+        .browse-left {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .browse-label {
+            font-size: 0.72rem;
+            font-weight: 600;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            white-space: nowrap;
+        }
+
+        .browse-segments {
+            display: inline-flex;
+            flex-wrap: wrap;
+            align-items: stretch;
+            background: #141922;
+            border: 1px solid rgba(255, 255, 255, 0.13);
+            border-radius: 6px;
+        }
+
+        .browse-segment {
+            position: relative;
+        }
+
+        .browse-segment + .browse-segment {
+            border-left: 1px solid rgba(255, 255, 255, 0.10);
+        }
+
+        .browse-trigger {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.42rem;
+            background: transparent;
+            border: none;
+            color: #b4c2d4;
+            padding: 0.48rem 0.85rem;
+            font-size: 0.74rem;
+            font-weight: 600;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: background-color 0.15s ease, color 0.15s ease;
+            white-space: nowrap;
+        }
+
+        .browse-trigger:hover,
+        .browse-segment.open .browse-trigger {
+            background: rgba(255, 255, 255, 0.06);
+            color: #fff;
+        }
+
+        .browse-trigger.has-value {
+            color: var(--accent-green);
+        }
+
+        .browse-chevron {
+            font-size: 0.62rem;
+            opacity: 0.75;
+            transition: transform 0.15s ease;
+        }
+
+        .browse-segment.open .browse-chevron {
+            transform: rotate(180deg);
+        }
+
+        .browse-menu {
+            position: absolute;
+            top: calc(100% + 6px);
+            left: 0;
+            min-width: 195px;
+            max-height: 280px;
+            overflow-y: auto;
+            background: #171d28;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            border-radius: 10px;
+            padding: 0.35rem;
+            box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+            display: none;
+            z-index: 300;
+        }
+
+        .browse-segment.open .browse-menu {
+            display: block;
+        }
+
+        .browse-option {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+            text-align: left;
+            background: transparent;
+            border: none;
+            color: #cfd8e3;
+            padding: 0.45rem 0.7rem;
+            border-radius: 6px;
+            font-size: 0.84rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background-color 0.12s ease, color 0.12s ease;
+        }
+
+        .browse-option:hover {
+            background: rgba(255, 255, 255, 0.08);
+            color: #fff;
+        }
+
+        .browse-option.selected {
+            background: rgba(0, 224, 84, 0.14);
+            color: var(--accent-green);
+            font-weight: 600;
+        }
+
+        .browse-clear-btn {
+            background: transparent;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            color: var(--text-muted);
+            border-radius: 6px;
+            padding: 0.42rem 0.7rem;
+            font-size: 0.74rem;
+            font-weight: 600;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .browse-clear-btn:hover {
+            color: #fff;
+            border-color: rgba(255, 255, 255, 0.35);
+            background: rgba(255, 255, 255, 0.06);
+        }
+
+        /* Right side: FIND A FILM / SHOW / BOOK */
+        .find-form {
+            display: flex;
+            align-items: center;
+            gap: 0.65rem;
+        }
+
+        .find-input {
+            background: #e9eef5;
+            color: #11161f;
+            border: 1px solid transparent;
+            border-radius: 5px;
+            padding: 0.4rem 0.75rem;
+            font-size: 0.86rem;
+            font-weight: 500;
+            width: 210px;
+            transition: box-shadow 0.18s ease, background-color 0.18s ease;
+        }
+
+        .find-input::placeholder {
+            color: #6b7788;
+        }
+
+        .find-input:focus {
+            outline: none;
+            background: #ffffff;
+            box-shadow: 0 0 0 3px rgba(0, 224, 84, 0.35);
+        }
+
+        /* Editorial Hero */
+        .hero-section {
+            padding: 2.25rem 0 1rem;
+        }
+
+        .hero-title {
+            font-family: 'Instrument Serif', Georgia, serif;
+            font-size: clamp(2.2rem, 4.5vw, 3.35rem);
+            line-height: 1.04;
+            font-weight: 400;
+            margin-bottom: 0.55rem;
+            color: #fff;
+        }
+
+        .hero-title em {
+            font-style: italic;
+            color: #d6e4f0;
+        }
+
+        .hero-sub {
+            color: var(--text-muted);
+            font-size: 0.94rem;
+            max-width: 540px;
+        }
+
+        /* Results header */
+        .results-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: 1.25rem 0 1.15rem;
+            padding-bottom: 0.65rem;
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        .results-heading {
+            font-size: 0.78rem;
+            text-transform: uppercase;
+            letter-spacing: 0.14em;
+            color: var(--text-muted);
+            font-weight: 600;
+            margin: 0;
+        }
+
+        .count-badge {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* Artsy Poster Cards (Letterboxd x Spotify) */
+        .poster-card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            border-radius: 16px;
+            overflow: hidden;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+                        border-color 0.22s ease,
+                        box-shadow 0.22s ease;
+        }
+
+        .poster-card:hover {
+            transform: translateY(-5px);
+            border-color: rgba(0, 224, 84, 0.45);
+            box-shadow: 0 22px 44px rgba(0, 0, 0, 0.48), 0 0 0 1px rgba(0, 224, 84, 0.15);
+            background: var(--bg-surface-hover);
+        }
+
+        .poster-art {
+            position: relative;
+            height: 185px;
+            padding: 1rem 1.15rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            overflow: hidden;
+        }
+
+        .poster-art::after {
+            content: "";
+            position: absolute;
+            width: 190px;
+            height: 190px;
+            border-radius: 50%;
+            right: -55px;
+            bottom: -65px;
+            background: radial-gradient(circle, rgba(255, 255, 255, 0.18), transparent 70%);
+            pointer-events: none;
+        }
+
+        .poster-art-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 1;
+        }
+
+        .type-tag {
+            font-size: 0.68rem;
+            text-transform: uppercase;
+            letter-spacing: 0.12em;
+            font-weight: 700;
+            padding: 0.26rem 0.65rem;
+            border-radius: 999px;
+            background: rgba(12, 15, 20, 0.58);
+            backdrop-filter: blur(8px);
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+        }
+
+        .year-stamp {
+            font-size: 0.78rem;
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+            color: rgba(255, 255, 255, 0.85);
+            background: rgba(12, 15, 20, 0.45);
+            padding: 0.2rem 0.55rem;
+            border-radius: 6px;
+        }
+
+        .poster-monogram {
+            font-family: 'Instrument Serif', Georgia, serif;
+            font-size: 2.35rem;
+            line-height: 1.05;
+            color: rgba(255, 255, 255, 0.94);
+            text-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+            z-index: 1;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .poster-body {
+            padding: 1rem 1.15rem 1.15rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.55rem;
+            flex-grow: 1;
+        }
+
+        .card-meta-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .genre-pill {
+            font-size: 0.76rem;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .rating-display {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            font-size: 0.82rem;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+            color: var(--accent-green);
+        }
+
+        .rating-display.unrated {
+            color: #6a788b;
+            font-weight: 500;
+            font-size: 0.78rem;
+        }
+
+        .star-bar {
+            letter-spacing: 1px;
+            font-size: 0.75rem;
+            color: var(--accent-green);
+        }
+
+        .star-bar-empty {
+            color: rgba(255, 255, 255, 0.16);
+        }
+
+        /* Curated moody art gradients */
+        .art-movie-0 { background: linear-gradient(135deg, #102a43 0%, #1c4e63 52%, #0d1b2a 100%); }
+        .art-movie-1 { background: linear-gradient(135deg, #2b193d 0%, #5c2751 55%, #161026 100%); }
+        .art-movie-2 { background: linear-gradient(135deg, #12332c 0%, #1c6b53 55%, #0c1c1a 100%); }
+
+        .art-tv-0    { background: linear-gradient(135deg, #1b2838 0%, #2f4f4f 52%, #111820 100%); }
+        .art-tv-1    { background: linear-gradient(135deg, #2c1624 0%, #702632 55%, #190e15 100%); }
+        .art-tv-2    { background: linear-gradient(135deg, #17203d 0%, #374785 55%, #0e1326 100%); }
+
+        .art-book-0  { background: linear-gradient(135deg, #3b2614 0%, #8c4f1e 55%, #1d140c 100%); }
+        .art-book-1  { background: linear-gradient(135deg, #2d261a 0%, #6b5b3e 55%, #17140e 100%); }
+        .art-book-2  { background: linear-gradient(135deg, #3a1f28 0%, #7d3c4e 55%, #1c1015 100%); }
+
+        .mediary-alert {
+            background: rgba(220, 53, 69, 0.14);
+            border: 1px solid rgba(220, 53, 69, 0.45);
+            color: #ffb3bc;
+            border-radius: 12px;
+            padding: 0.85rem 1.1rem;
+            font-size: 0.9rem;
+        }
+
+        .empty-state {
+            background: rgba(20, 25, 34, 0.6);
+            border: 1px dashed var(--border-strong);
+            border-radius: 16px;
+            padding: 3rem 1.5rem;
+            text-align: center;
+            color: var(--text-muted);
+        }
+
+        .empty-state-title {
+            font-family: 'Instrument Serif', Georgia, serif;
+            font-size: 1.8rem;
+            color: var(--text-primary);
+            margin-bottom: 0.35rem;
+        }
+
+        .poster-card-link {
+            text-decoration: none;
+            color: inherit;
+            display: block;
+            height: 100%;
+        }
+
+        .poster-card-link:hover {
+            color: inherit;
+        }
+
+        .card-cta {
+            font-size: 0.74rem;
+            color: var(--text-muted);
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            font-weight: 600;
+            transition: color 0.15s ease;
+        }
+
+        .poster-card:hover .card-cta {
+            color: var(--accent-green);
+        }
+
+        /* Media Detail View (matches Letterboxd x Spotify aesthetic) */
+        .detail-hero-card {
+            background: rgba(20, 25, 34, 0.86);
+            border: 1px solid var(--border-subtle);
+            border-radius: 20px;
+            padding: 1.75rem;
+            box-shadow: 0 24px 56px rgba(0, 0, 0, 0.42);
+        }
+
+        .detail-poster {
+            position: relative;
+            min-height: 330px;
+            border-radius: 14px;
+            padding: 1.25rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+        }
+
+        .detail-poster::after {
+            content: "";
+            position: absolute;
+            width: 240px;
+            height: 240px;
+            border-radius: 50%;
+            right: -70px;
+            bottom: -80px;
+            background: radial-gradient(circle, rgba(255, 255, 255, 0.2), transparent 70%);
+            pointer-events: none;
+        }
+
+        .detail-title {
+            font-family: 'Instrument Serif', Georgia, serif;
+            font-size: clamp(2.2rem, 4.5vw, 3.3rem);
+            line-height: 1.05;
+            color: #fff;
+            margin-bottom: 0.5rem;
+        }
+
+        .detail-subtitle {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            margin-bottom: 1.25rem;
+        }
+
+        .rating-box {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.75rem;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--border-subtle);
+            border-radius: 12px;
+            padding: 0.65rem 1rem;
+            margin-bottom: 1.35rem;
+        }
+
+        .rating-score {
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: var(--accent-green);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .summary-text {
+            color: #d6dfe9;
+            font-size: 0.98rem;
+            line-height: 1.65;
+            margin-bottom: 1.5rem;
+        }
+
+        .spec-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 0.85rem;
+        }
+
+        .spec-card {
+            background: rgba(12, 15, 20, 0.55);
+            border: 1px solid var(--border-subtle);
+            border-radius: 12px;
+            padding: 0.85rem 1rem;
+        }
+
+        .spec-label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.12em;
+            color: var(--text-muted);
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+        }
+
+        .spec-value {
+            font-size: 0.98rem;
+            font-weight: 600;
+            color: #fff;
+        }
+
+        .section-divider {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: 2.25rem 0 1rem;
+            padding-bottom: 0.6rem;
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        .review-card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            border-radius: 14px;
+            padding: 1.15rem 1.25rem;
+        }
+
+        .review-author {
+            font-weight: 700;
+            color: #fff;
+            font-size: 0.92rem;
+        }
+
+        .review-date {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+        }
+
+        .review-text {
+            color: #d4dde8;
+            font-size: 0.92rem;
+            line-height: 1.55;
+            margin: 0.65rem 0 0;
+        }
+    </style>
+</head>
+<body>
+<nav class="mediary-nav py-3">
+    <div class="container d-flex flex-wrap align-items-center justify-content-between gap-3">
+        <a class="brand-mark" href="/">
+            <span class="brand-word">Mediary</span>
+        </a>
+        <div class="header-media-nav" role="navigation" aria-label="Media categories">
+            <button type="button" class="header-nav-link type-chip active" data-type="">All</button>
+            <button type="button" class="header-nav-link type-chip" data-type="Movie">Films</button>
+            <button type="button" class="header-nav-link type-chip" data-type="TV_Show">TV Shows</button>
+            <button type="button" class="header-nav-link type-chip" data-type="Book">Books</button>
+        </div>
+        <div class="d-flex align-items-center gap-2" id="authNav">
+            <a class="btn-pill-ghost" href="/login">Sign in</a>
+            <a class="btn-pill-accent" href="/register">Create account</a>
+        </div>
+    </div>
+</nav>
+
+<section class="browse-bar-wrap" id="browseBarSection" aria-label="Browse filters">
+    <div class="container">
+        <div class="browse-bar">
+            <div class="browse-left">
+                <span class="browse-label">Browse By</span>
+                <div class="browse-segments" id="browseSegments"></div>
+                <button type="button" class="browse-clear-btn d-none" id="clearFiltersBtn">Clear</button>
+            </div>
+            <form id="catalogFilterForm" class="find-form" role="search">
+                <label for="search" class="browse-label" id="findLabel">Find a Title</label>
+                <input type="search" class="find-input" id="search" name="q" placeholder="Search..." aria-label="Find media by title">
+            </form>
+        </div>
+    </div>
+</section>
+
+<main class="container pb-5">
+    <div id="catalogView">
+        <header class="hero-section">
+            <div>
+                <h1 class="hero-title">Films, series &amp; books <em>worth keeping.</em></h1>
+                <p class="hero-sub mb-0">
+                    Filter by year, genre, rating, or creator — your personal corner for cinema, television, and literature.
+                </p>
+            </div>
+        </header>
+
+        <div class="results-meta">
+            <h2 class="results-heading" id="resultsHeading">In The Catalog</h2>
+            <span id="resultCount" class="count-badge">Loading...</span>
+        </div>
+
+        <div id="errorAlert" class="mediary-alert d-none mb-3" role="alert"></div>
+        <div id="results" class="row g-4"></div>
+    </div>
+
+    <div id="detailView" class="py-4 d-none">
+        <div class="mb-3">
+            <button type="button" id="backToCatalogBtn" class="btn-pill-ghost">&larr; Back to Catalog</button>
+        </div>
+        <div id="detailRoot"></div>
+        <section id="reviewsSection" class="d-none">
+            <div class="section-divider">
+                <h2 class="results-heading">Community Reviews</h2>
+                <span id="reviewCount" class="count-badge"></span>
+            </div>
+            <div id="reviewsRoot" class="d-flex flex-column gap-3"></div>
+        </section>
+    </div>
+</main>
+
+<script th:inline="javascript">
+    const csrfToken = /*[[${_csrf != null ? _csrf.token : ''}]]*/ "";
+    const csrfHeader = /*[[${_csrf != null ? _csrf.headerName : 'X-CSRF-TOKEN'}]]*/ "X-CSRF-TOKEN";
+
+    const browseSegments = document.getElementById("browseSegments");
+    const clearFiltersBtn = document.getElementById("clearFiltersBtn");
+    const findForm = document.getElementById("catalogFilterForm");
+    const findLabel = document.getElementById("findLabel");
+    const searchInput = document.getElementById("search");
+    const resultsHeading = document.getElementById("resultsHeading");
+    const resultsRoot = document.getElementById("results");
+    const errorAlert = document.getElementById("errorAlert");
+    const resultCount = document.getElementById("resultCount");
+    const typeChips = Array.from(document.querySelectorAll(".type-chip"));
+
+    let activeTab = "";
+    let dbOptions = { genres: [], years: [], directors: [], authors: [], publishers: [] };
+
+    const state = {
+        format: "",
+        year: "",
+        minRating: "",
+        genre: "",
+        director: "",
+        runtime: "",
+        seasons: "",
+        author: "",
+        publisher: "",
+        pages: "",
+        sort: "title_asc"
+    };
+
+    const tabMeta = {
+        "": { heading: "In The Catalog", findLabel: "Find a Title", placeholder: "Search catalog..." },
+        "Movie": { heading: "Films", findLabel: "Find a Film", placeholder: "Search films..." },
+        "TV_Show": { heading: "TV Shows", findLabel: "Find a Show", placeholder: "Search TV shows..." },
+        "Book": { heading: "Books", findLabel: "Find a Book", placeholder: "Search books..." }
+    };
+
+    function resetTabFilters() {
+        state.format = "";
+        state.year = "";
+        state.minRating = "";
+        state.genre = "";
+        state.director = "";
+        state.runtime = "";
+        state.seasons = "";
+        state.author = "";
+        state.publisher = "";
+        state.pages = "";
+        state.sort = "title_asc";
+        searchInput.value = "";
+    }
+
+    function hasActiveFilters() {
+        return Boolean(
+            searchInput.value.trim() ||
+            (activeTab === "" && state.format) ||
+            state.year ||
+            state.minRating ||
+            state.genre ||
+            state.director ||
+            state.runtime ||
+            state.seasons ||
+            state.author ||
+            state.publisher ||
+            state.pages ||
+            state.sort !== "title_asc"
+        );
+    }
+
+    function closeAllMenus() {
+        for (const seg of browseSegments.querySelectorAll(".browse-segment.open")) {
+            seg.classList.remove("open");
+        }
+    }
+
+    function buildSegmentDefinitions() {
+        const yearOptions = [{ value: "", label: "All Years" }].concat(
+            (dbOptions.years || []).map((y) => ({ value: String(y), label: String(y) }))
+        );
+        const genreOptions = [{ value: "", label: "All Genres" }].concat(
+            (dbOptions.genres || []).map((g) => ({ value: g, label: g }))
+        );
+        const ratingOptions = [
+            { value: "", label: "Any Rating" },
+            { value: "9", label: "9+ Stars" },
+            { value: "8", label: "8+ Stars" },
+            { value: "7", label: "7+ Stars" },
+            { value: "5", label: "5+ Stars" }
+        ];
+        const sortOptions = [
+            { value: "title_asc", label: "Title (A → Z)" },
+            { value: "title_desc", label: "Title (Z → A)" },
+            { value: "year_desc", label: "Release Year (Newest)" },
+            { value: "rating_desc", label: "Highest Rated" }
+        ];
+
+        const segments = [];
+
+        // Format filter ONLY exists on the ALL tab; locked on Films/TV Shows/Books.
+        if (activeTab === "") {
+            segments.push({
+                key: "format",
+                label: "Format",
+                options: [
+                    { value: "", label: "All Formats" },
+                    { value: "Movie", label: "Films" },
+                    { value: "TV_Show", label: "TV Shows" },
+                    { value: "Book", label: "Books" }
+                ]
+            });
+        }
+
+        segments.push(
+            { key: "year", label: "Year", options: yearOptions },
+            { key: "minRating", label: "Rating", options: ratingOptions },
+            { key: "genre", label: "Genre", options: genreOptions }
+        );
+
+        // Media-type-specific database columns from movie / tv_show / book tables
+        if (activeTab === "Movie") {
+            segments.push(
+                {
+                    key: "director",
+                    label: "Director",
+                    options: [{ value: "", label: "All Directors" }].concat(
+                        (dbOptions.directors || []).map((d) => ({ value: d, label: d }))
+                    )
+                },
+                {
+                    key: "runtime",
+                    label: "Runtime",
+                    options: [
+                        { value: "", label: "Any Runtime" },
+                        { value: "under_90", label: "Under 90 min" },
+                        { value: "90_150", label: "90 – 150 min" },
+                        { value: "over_150", label: "150+ min" }
+                    ]
+                }
+            );
+        } else if (activeTab === "TV_Show") {
+            segments.push({
+                key: "seasons",
+                label: "Seasons",
+                options: [
+                    { value: "", label: "Any Seasons" },
+                    { value: "1", label: "1+ Seasons" },
+                    { value: "3", label: "3+ Seasons" },
+                    { value: "5", label: "5+ Seasons" }
+                ]
+            });
+        } else if (activeTab === "Book") {
+            segments.push(
+                {
+                    key: "author",
+                    label: "Author",
+                    options: [{ value: "", label: "All Authors" }].concat(
+                        (dbOptions.authors || []).map((a) => ({ value: a, label: a }))
+                    )
+                },
+                {
+                    key: "publisher",
+                    label: "Publisher",
+                    options: [{ value: "", label: "All Publishers" }].concat(
+                        (dbOptions.publishers || []).map((p) => ({ value: p, label: p }))
+                    )
+                },
+                {
+                    key: "pages",
+                    label: "Pages",
+                    options: [
+                        { value: "", label: "Any Length" },
+                        { value: "under_250", label: "Under 250 pages" },
+                        { value: "250_500", label: "250 – 500 pages" },
+                        { value: "over_500", label: "500+ pages" }
+                    ]
+                }
+            );
+        }
+
+        segments.push({ key: "sort", label: "Sort", options: sortOptions });
+        return segments;
+    }
+
+    function renderBrowseSegments() {
+        browseSegments.replaceChildren();
+        const defs = buildSegmentDefinitions();
+
+        for (const def of defs) {
+            const seg = document.createElement("div");
+            seg.className = "browse-segment";
+
+            const currentValue = state[def.key];
+            const selectedOpt = def.options.find((o) => o.value === currentValue);
+            const isActive = def.key === "sort"
+                ? currentValue !== "title_asc"
+                : Boolean(currentValue);
+
+            const trigger = document.createElement("button");
+            trigger.type = "button";
+            trigger.className = "browse-trigger" + (isActive ? " has-value" : "");
+
+            const textSpan = document.createElement("span");
+            textSpan.textContent = isActive && selectedOpt
+                ? def.label + ": " + selectedOpt.label
+                : def.label;
+
+            const chevron = document.createElement("span");
+            chevron.className = "browse-chevron";
+            chevron.setAttribute("aria-hidden", "true");
+            chevron.textContent = "\u25BE";
+
+            trigger.append(textSpan, chevron);
+
+            const menu = document.createElement("div");
+            menu.className = "browse-menu";
+            menu.setAttribute("role", "menu");
+
+            for (const opt of def.options) {
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.className = "browse-option" + (opt.value === currentValue ? " selected" : "");
+                btn.textContent = opt.label;
+                btn.addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    state[def.key] = opt.value;
+                    closeAllMenus();
+                    renderBrowseSegments();
+                    loadMedia();
+                });
+                menu.append(btn);
+            }
+
+            trigger.addEventListener("click", (e) => {
+                e.stopPropagation();
+                const wasOpen = seg.classList.contains("open");
+                closeAllMenus();
+                if (!wasOpen) {
+                    seg.classList.add("open");
+                }
+            });
+
+            seg.append(trigger, menu);
+            browseSegments.append(seg);
+        }
+
+        clearFiltersBtn.classList.toggle("d-none", !hasActiveFilters());
+    }
+
+    function buildQueryParams() {
+        const params = new URLSearchParams();
+        const q = searchInput.value.trim();
+        const effectiveType = activeTab !== "" ? activeTab : state.format;
+
+        if (q) params.set("q", q);
+        if (effectiveType) params.set("media_type", effectiveType);
+        if (state.genre) params.set("genre", state.genre);
+        if (state.year) {
+            params.set("year_from", state.year);
+            params.set("year_to", state.year);
+        }
+        if (state.minRating) params.set("min_rating", state.minRating);
+        if (state.sort) params.set("sort", state.sort);
+
+        if (activeTab === "Movie") {
+            if (state.director) params.set("director", state.director);
+            if (state.runtime === "under_90") params.set("max_duration", "89");
+            if (state.runtime === "90_150") {
+                params.set("min_duration", "90");
+                params.set("max_duration", "150");
+            }
+            if (state.runtime === "over_150") params.set("min_duration", "151");
+        } else if (activeTab === "TV_Show") {
+            if (state.seasons) params.set("min_seasons", state.seasons);
+        } else if (activeTab === "Book") {
+            if (state.author) params.set("author", state.author);
+            if (state.publisher) params.set("publisher", state.publisher);
+            if (state.pages === "under_250") params.set("max_pages", "249");
+            if (state.pages === "250_500") {
+                params.set("min_pages", "250");
+                params.set("max_pages", "500");
+            }
+            if (state.pages === "over_500") params.set("min_pages", "501");
+        }
+
+        return params;
+    }
+
+    function formatTypeLabel(mediaType) {
+        if (mediaType === "Movie") return "Film";
+        if (mediaType === "TV_Show") return "TV Show";
+        return mediaType || "Unknown";
+    }
+
+    function posterClassForItem(item) {
+        const variant = Math.abs(Number(item.media_id || 0)) % 3;
+        if (item.media_type === "Movie") return "art-movie-" + variant;
+        if (item.media_type === "TV_Show") return "art-tv-" + variant;
+        if (item.media_type === "Book") return "art-book-" + variant;
+        return "art-movie-0";
+    }
+
+    function showError(message) {
+        errorAlert.textContent = message;
+        errorAlert.classList.remove("d-none");
+    }
+
+    function clearError() {
+        errorAlert.textContent = "";
+        errorAlert.classList.add("d-none");
+    }
+
+    function createStarBar(ratingOutOfTen) {
+        const filledStars = Math.round(Math.max(0, Math.min(10, ratingOutOfTen)) / 2);
+        const wrapper = document.createElement("span");
+        wrapper.className = "star-bar";
+        wrapper.setAttribute("aria-hidden", "true");
+
+        const filled = document.createElement("span");
+        filled.textContent = "\u2605".repeat(filledStars);
+
+        const empty = document.createElement("span");
+        empty.className = "star-bar-empty";
+        empty.textContent = "\u2605".repeat(5 - filledStars);
+
+        wrapper.append(filled, empty);
+        return wrapper;
+    }
+
+    function renderMediaList(items) {
+        resultsRoot.replaceChildren();
+        resultCount.textContent = items.length === 1 ? "1 title" : items.length + " titles";
+
+        if (!items.length) {
+            const col = document.createElement("div");
+            col.className = "col-12";
+            const box = document.createElement("div");
+            box.className = "empty-state";
+
+            const heading = document.createElement("div");
+            heading.className = "empty-state-title";
+            heading.textContent = "Nothing in the reels right now.";
+
+            const note = document.createElement("p");
+            note.className = "mb-0 small";
+            note.textContent = "No titles matched your current filters — try clearing or choosing another option.";
+
+            box.append(heading, note);
+            col.append(box);
+            resultsRoot.append(col);
+            return;
+        }
+
+        for (const item of items) {
+            const col = document.createElement("div");
+            col.className = "col-sm-6 col-lg-4";
+
+            const link = document.createElement("a");
+            link.className = "poster-card-link";
+            link.href = "/?media=" + encodeURIComponent(item.media_id);
+            link.addEventListener("click", (event) => {
+                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+                    return;
+                }
+                event.preventDefault();
+                openMediaDetail(item.media_id, true);
+            });
+
+            const card = document.createElement("article");
+            card.className = "poster-card";
+
+            const art = document.createElement("div");
+            art.className = "poster-art " + posterClassForItem(item);
+
+            const artTop = document.createElement("div");
+            artTop.className = "poster-art-top";
+
+            const typeTag = document.createElement("span");
+            typeTag.className = "type-tag";
+            typeTag.textContent = formatTypeLabel(item.media_type);
+
+            const yearStamp = document.createElement("span");
+            yearStamp.className = "year-stamp";
+            yearStamp.textContent = item.release_year != null ? String(item.release_year) : "\u2014";
+
+            artTop.append(typeTag, yearStamp);
+
+            const posterTitle = document.createElement("h3");
+            posterTitle.className = "poster-monogram mb-0";
+            posterTitle.textContent = item.title;
+
+            art.append(artTop, posterTitle);
+
+            const body = document.createElement("div");
+            body.className = "poster-body";
+
+            const metaRow = document.createElement("div");
+            metaRow.className = "card-meta-row";
+
+            const genrePill = document.createElement("span");
+            genrePill.className = "genre-pill";
+            genrePill.textContent = item.genre || "Uncategorized";
+
+            const ratingNum = Number(item.average_rating ?? 0);
+            const ratingEl = document.createElement("span");
+            if (ratingNum > 0) {
+                ratingEl.className = "rating-display";
+                ratingEl.append(createStarBar(ratingNum), document.createTextNode(" " + ratingNum.toFixed(1)));
+            } else {
+                ratingEl.className = "rating-display unrated";
+                ratingEl.textContent = "No ratings yet";
+            }
+
+            metaRow.append(genrePill, ratingEl);
+
+            const ctaRow = document.createElement("div");
+            ctaRow.className = "d-flex justify-content-end mt-1";
+            const cta = document.createElement("span");
+            cta.className = "card-cta";
+            cta.textContent = "View details \u2192";
+            ctaRow.append(cta);
+
+            body.append(metaRow, ctaRow);
+            card.append(art, body);
+            link.append(card);
+            col.append(link);
+            resultsRoot.append(col);
+        }
+    }
+
+    async function loadFilterOptions() {
+        const url = activeTab
+            ? "/api/media/filters?media_type=" + encodeURIComponent(activeTab)
+            : "/api/media/filters";
+        try {
+            const response = await fetch(url, { credentials: "same-origin" });
+            if (response.ok) {
+                dbOptions = await response.json();
+            }
+        } catch (_) {
+            // Fall back to empty option arrays if unavailable.
+        }
+        renderBrowseSegments();
+    }
+
+    async function loadMedia() {
+        clearError();
+        clearFiltersBtn.classList.toggle("d-none", !hasActiveFilters());
+        const params = buildQueryParams();
+        const url = "/api/media" + (params.toString() ? "?" + params.toString() : "");
+
+        try {
+            const response = await fetch(url, { credentials: "same-origin" });
+            const payload = await response.json();
+
+            if (!response.ok) {
+                resultCount.textContent = "0 titles";
+                resultsRoot.replaceChildren();
+                showError(payload.message || "Invalid filter parameters.");
+                return;
+            }
+
+            renderMediaList(payload);
+        } catch (err) {
+            resultCount.textContent = "Offline";
+            resultsRoot.replaceChildren();
+            showError("Database or server unavailable: " + err.message);
+        }
+    }
+
+    async function switchTab(nextTab) {
+        activeTab = nextTab;
+        resetTabFilters();
+        for (const chip of typeChips) {
+            chip.classList.toggle("active", chip.dataset.type === nextTab);
+        }
+        const meta = tabMeta[nextTab] || tabMeta[""];
+        resultsHeading.textContent = meta.heading;
+        findLabel.textContent = meta.findLabel;
+        searchInput.placeholder = meta.placeholder;
+
+        await loadFilterOptions();
+        await loadMedia();
+    }
+
+    async function loadAuthNav() {
+        try {
+            const response = await fetch("/api/auth/me", { credentials: "same-origin" });
+            if (!response.ok) return;
+            const user = await response.json();
+            const nav = document.getElementById("authNav");
+            nav.replaceChildren();
+
+            const chip = document.createElement("span");
+            chip.className = "user-chip";
+            chip.textContent = user.username + " \u00B7 " + user.role;
+
+            const logoutBtn = document.createElement("button");
+            logoutBtn.type = "button";
+            logoutBtn.className = "btn-pill-ghost";
+            logoutBtn.textContent = "Sign out";
+            logoutBtn.addEventListener("click", async () => {
+                await fetch("/api/auth/logout", {
+                    method: "POST",
+                    credentials: "same-origin",
+                    headers: csrfToken ? { [csrfHeader]: csrfToken } : {}
+                });
+                window.location.reload();
+            });
+
+            nav.append(chip, logoutBtn);
+        } catch (_) {
+            // Keep default Sign in / Create account buttons when unauthenticated.
+        }
+    }
+
+    const browseBarSection = document.getElementById("browseBarSection");
+    const catalogView = document.getElementById("catalogView");
+    const detailView = document.getElementById("detailView");
+    const detailRoot = document.getElementById("detailRoot");
+    const reviewsSection = document.getElementById("reviewsSection");
+    const reviewsRoot = document.getElementById("reviewsRoot");
+    const reviewCount = document.getElementById("reviewCount");
+    const backToCatalogBtn = document.getElementById("backToCatalogBtn");
+
+    function buildSpecsForMedia(item) {
+        const d = item.details || {};
+        if (item.media_type === "Movie") {
+            return [
+                { label: "Director", value: d.director || "Unknown" },
+                { label: "Runtime", value: d.duration_minutes != null ? d.duration_minutes + " min" : "Unknown" }
+            ];
+        }
+        if (item.media_type === "TV_Show") {
+            return [
+                { label: "Seasons", value: d.season_count != null ? String(d.season_count) : "Unknown" },
+                { label: "Episodes", value: d.episode_count != null ? String(d.episode_count) : "Unknown" }
+            ];
+        }
+        if (item.media_type === "Book") {
+            return [
+                { label: "Author", value: d.author || "Unknown" },
+                { label: "Publisher", value: d.publisher || "Independent / Unlisted" },
+                { label: "Pages", value: d.page_count != null ? d.page_count + " pages" : "Unknown" }
+            ];
+        }
+        return [];
+    }
+
+    function showCatalogView(pushUrl) {
+        detailView.classList.add("d-none");
+        catalogView.classList.remove("d-none");
+        browseBarSection.classList.remove("d-none");
+        document.title = "Mediary — Curated Film, Series & Reading Diary";
+        if (pushUrl) {
+            const targetUrl = activeTab ? "/?type=" + encodeURIComponent(activeTab) : "/";
+            window.history.pushState({ view: "catalog", tab: activeTab }, "", targetUrl);
+        }
+    }
+
+    function renderDetailNotFound(message) {
+        detailRoot.replaceChildren();
+        reviewsSection.classList.add("d-none");
+
+        const box = document.createElement("div");
+        box.className = "empty-state";
+
+        const title = document.createElement("div");
+        title.className = "empty-state-title";
+        title.textContent = "Title not found";
+
+        const note = document.createElement("p");
+        note.className = "mb-0 small";
+        note.textContent = message || "This media entry does not exist in the catalog.";
+
+        box.append(title, note);
+        detailRoot.append(box);
+    }
+
+    function renderMediaDetail(item) {
+        document.title = item.title + " — Mediary";
+        detailRoot.replaceChildren();
+
+        const card = document.createElement("article");
+        card.className = "detail-hero-card";
+
+        const row = document.createElement("div");
+        row.className = "row g-4 align-items-stretch";
+
+        const leftCol = document.createElement("div");
+        leftCol.className = "col-md-4 col-lg-3";
+
+        const poster = document.createElement("div");
+        poster.className = "detail-poster h-100 " + posterClassForItem(item);
+
+        const posterTop = document.createElement("div");
+        posterTop.className = "d-flex justify-content-between align-items-center";
+
+        const typeTag = document.createElement("span");
+        typeTag.className = "type-tag";
+        typeTag.textContent = formatTypeLabel(item.media_type);
+
+        const yearStamp = document.createElement("span");
+        yearStamp.className = "year-stamp";
+        yearStamp.textContent = item.release_year != null ? String(item.release_year) : "\u2014";
+
+        posterTop.append(typeTag, yearStamp);
+
+        const posterTitle = document.createElement("div");
+        posterTitle.className = "poster-monogram";
+        posterTitle.textContent = item.title;
+
+        poster.append(posterTop, posterTitle);
+        leftCol.append(poster);
+
+        const rightCol = document.createElement("div");
+        rightCol.className = "col-md-8 col-lg-9 d-flex flex-column";
+
+        const heading = document.createElement("h1");
+        heading.className = "detail-title";
+        heading.textContent = item.title;
+
+        const sub = document.createElement("div");
+        sub.className = "detail-subtitle";
+        const parts = [formatTypeLabel(item.media_type)];
+        if (item.release_year != null) parts.push(String(item.release_year));
+        if (item.genre) parts.push(item.genre);
+        sub.textContent = parts.join(" \u00B7 ");
+
+        const ratingWrap = document.createElement("div");
+        ratingWrap.className = "rating-box align-self-start";
+
+        const avg = Number(item.average_rating ?? 0);
+        const votes = Number(item.total_vote_count ?? 0);
+
+        if (votes > 0 || avg > 0) {
+            ratingWrap.append(createStarBar(avg));
+            const score = document.createElement("span");
+            score.className = "rating-score";
+            score.textContent = avg.toFixed(2) + " / 10";
+            const voteText = document.createElement("span");
+            voteText.className = "small text-secondary";
+            voteText.textContent = "(" + votes + (votes === 1 ? " rating)" : " ratings)");
+            ratingWrap.append(score, voteText);
+        } else {
+            const unrated = document.createElement("span");
+            unrated.className = "small text-secondary";
+            unrated.textContent = "No community ratings yet";
+            ratingWrap.append(unrated);
+        }
+
+        const summary = document.createElement("p");
+        summary.className = "summary-text";
+        summary.textContent = item.summary || "No synopsis available for this title yet.";
+
+        const specGrid = document.createElement("div");
+        specGrid.className = "spec-grid mt-auto";
+
+        for (const spec of buildSpecsForMedia(item)) {
+            const sc = document.createElement("div");
+            sc.className = "spec-card";
+            const sl = document.createElement("div");
+            sl.className = "spec-label";
+            sl.textContent = spec.label;
+            const sv = document.createElement("div");
+            sv.className = "spec-value";
+            sv.textContent = spec.value;
+            sc.append(sl, sv);
+            specGrid.append(sc);
+        }
+
+        rightCol.append(heading, sub, ratingWrap, summary, specGrid);
+        row.append(leftCol, rightCol);
+        card.append(row);
+        detailRoot.append(card);
+    }
+
+    function renderReviews(reviews, unavailable) {
+        reviewsSection.classList.remove("d-none");
+        reviewsRoot.replaceChildren();
+
+        if (unavailable || !Array.isArray(reviews) || reviews.length === 0) {
+            reviewCount.textContent = "0 reviews";
+            const box = document.createElement("div");
+            box.className = "empty-state";
+
+            const title = document.createElement("div");
+            title.className = "empty-state-title";
+            title.textContent = "No public reviews yet.";
+
+            const note = document.createElement("p");
+            note.className = "mb-0 small";
+            note.textContent = unavailable
+                ? "Public reviews will appear here automatically once the Reviews API is connected."
+                : "Be the first to rate and review this title.";
+
+            box.append(title, note);
+            reviewsRoot.append(box);
+            return;
+        }
+
+        reviewCount.textContent = reviews.length === 1 ? "1 review" : reviews.length + " reviews";
+
+        for (const rev of reviews) {
+            const card = document.createElement("div");
+            card.className = "review-card";
+
+            const top = document.createElement("div");
+            top.className = "d-flex flex-wrap justify-content-between align-items-center gap-2";
+
+            const author = document.createElement("span");
+            author.className = "review-author";
+            author.textContent = rev.username || "Member";
+
+            const metaRight = document.createElement("div");
+            metaRight.className = "d-flex align-items-center gap-3";
+
+            if (rev.rating != null) {
+                const score = document.createElement("span");
+                score.className = "rating-score";
+                score.style.fontSize = "0.9rem";
+                score.append(createStarBar(Number(rev.rating)), document.createTextNode(" " + rev.rating + "/10"));
+                metaRight.append(score);
+            }
+
+            if (rev.created_at) {
+                const dateEl = document.createElement("span");
+                dateEl.className = "review-date";
+                dateEl.textContent = String(rev.created_at).slice(0, 10);
+                metaRight.append(dateEl);
+            }
+
+            top.append(author, metaRight);
+            card.append(top);
+
+            if (rev.review_text) {
+                const text = document.createElement("p");
+                text.className = "review-text";
+                text.textContent = rev.review_text;
+                card.append(text);
+            }
+
+            reviewsRoot.append(card);
+        }
+    }
+
+    async function loadDetailReviews(id) {
+        try {
+            const response = await fetch("/api/media/" + encodeURIComponent(id) + "/reviews", {
+                credentials: "same-origin"
+            });
+            if (!response.ok) {
+                renderReviews([], true);
+                return;
+            }
+            const data = await response.json();
+            renderReviews(data, false);
+        } catch (_) {
+            renderReviews([], true);
+        }
+    }
+
+    async function openMediaDetail(mediaId, pushUrl) {
+        closeAllMenus();
+        catalogView.classList.add("d-none");
+        browseBarSection.classList.add("d-none");
+        detailView.classList.remove("d-none");
+        reviewsSection.classList.add("d-none");
+        detailRoot.replaceChildren();
+
+        const loading = document.createElement("div");
+        loading.className = "empty-state";
+        const loadingTitle = document.createElement("div");
+        loadingTitle.className = "empty-state-title";
+        loadingTitle.textContent = "Loading title details...";
+        loading.append(loadingTitle);
+        detailRoot.append(loading);
+
+        if (pushUrl) {
+            window.history.pushState({ view: "detail", mediaId }, "", "/?media=" + encodeURIComponent(mediaId));
+        }
+        window.scrollTo({ top: 0, behavior: "smooth" });
+
+        try {
+            const response = await fetch("/api/media/" + encodeURIComponent(mediaId), {
+                credentials: "same-origin"
+            });
+            const payload = await response.json();
+            if (!response.ok) {
+                renderDetailNotFound(payload.message);
+                return;
+            }
+            renderMediaDetail(payload);
+            loadDetailReviews(mediaId);
+        } catch (err) {
+            renderDetailNotFound("Unable to load details: " + err.message);
+        }
+    }
+
+    for (const chip of typeChips) {
+        chip.addEventListener("click", () => {
+            showCatalogView(true);
+            switchTab(chip.dataset.type);
+        });
+    }
+
+    backToCatalogBtn.addEventListener("click", () => {
+        showCatalogView(true);
+        if (!resultsRoot.childElementCount) {
+            switchTab(activeTab);
+        }
+    });
+
+    window.addEventListener("popstate", () => {
+        const urlParams = new URLSearchParams(window.location.search);
+        const mediaParam = urlParams.get("media");
+        if (mediaParam) {
+            openMediaDetail(mediaParam, false);
+        } else {
+            const typeParam = urlParams.get("type") || "";
+            showCatalogView(false);
+            switchTab(typeParam);
+        }
+    });
+
+    clearFiltersBtn.addEventListener("click", () => {
+        resetTabFilters();
+        renderBrowseSegments();
+        loadMedia();
+    });
+
+    findForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        loadMedia();
+    });
+
+    searchInput.addEventListener("search", () => {
+        loadMedia();
+    });
+
+    document.addEventListener("click", () => {
+        closeAllMenus();
+    });
+
+    loadAuthNav();
+    const initialParams = new URLSearchParams(window.location.search);
+    const initialMediaId = initialParams.get("media");
+    const initialType = initialParams.get("type") || "";
+    const validTabs = new Set(["", "Movie", "TV_Show", "Book"]);
+    const startTab = validTabs.has(initialType) ? initialType : "";
+
+    if (initialMediaId) {
+        activeTab = startTab;
+        openMediaDetail(initialMediaId, false);
+    } else {
+        switchTab(startTab);
+    }
+</script>
+</body>
+</html>
