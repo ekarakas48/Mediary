@@ -1,0 +1,927 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Mediary — My Custom Lists</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --bg-canvas: #0c0f14;
+            --bg-surface: #141922;
+            --bg-surface-hover: #1b222e;
+            --bg-input: #0f131b;
+            --border-subtle: rgba(255, 255, 255, 0.08);
+            --border-strong: rgba(255, 255, 255, 0.16);
+            --text-primary: #f4f6f9;
+            --text-muted: #92a0b3;
+            --accent-green: #00e054;
+            --accent-amber: #ff8000;
+            --accent-blue: #40bcf4;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            background-color: var(--bg-canvas);
+            background-image:
+                radial-gradient(ellipse 75% 45% at 15% -5%, rgba(0, 224, 84, 0.09), transparent 60%),
+                radial-gradient(ellipse 65% 40% at 88% 0%, rgba(64, 188, 244, 0.08), transparent 55%),
+                radial-gradient(ellipse 50% 35% at 50% 100%, rgba(255, 128, 0, 0.05), transparent 60%);
+            color: var(--text-primary);
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+            min-height: 100vh;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .mediary-nav {
+            position: sticky;
+            top: 0;
+            z-index: 200;
+            background: rgba(12, 15, 20, 0.84);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        .brand-mark {
+            display: inline-flex;
+            align-items: center;
+            text-decoration: none;
+            color: var(--text-primary);
+        }
+
+        .brand-word {
+            font-family: 'Instrument Serif', Georgia, serif;
+            font-size: 1.85rem;
+            letter-spacing: 0.015em;
+            line-height: 1;
+        }
+
+        .header-media-nav {
+            display: flex;
+            align-items: center;
+            gap: 0.35rem;
+            flex-wrap: wrap;
+        }
+
+        .header-nav-link {
+            background: transparent;
+            border: 1px solid transparent;
+            color: var(--text-muted);
+            border-radius: 999px;
+            padding: 0.38rem 0.95rem;
+            font-size: 0.82rem;
+            font-weight: 600;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            text-decoration: none;
+            transition: color 0.18s ease, background-color 0.18s ease;
+        }
+
+        .header-nav-link:hover {
+            color: #fff;
+            background: rgba(255, 255, 255, 0.06);
+        }
+
+        .header-nav-link.active {
+            color: #08120c;
+            background: var(--accent-green);
+            border-color: var(--accent-green);
+        }
+
+        .btn-pill-ghost {
+            border: 1px solid var(--border-strong);
+            color: var(--text-primary);
+            border-radius: 999px;
+            padding: 0.38rem 1rem;
+            font-size: 0.84rem;
+            font-weight: 500;
+            background: transparent;
+            transition: all 0.18s ease;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        .btn-pill-ghost:hover {
+            border-color: var(--text-primary);
+            background: rgba(255, 255, 255, 0.06);
+            color: #fff;
+        }
+
+        .btn-pill-accent {
+            background: var(--accent-green);
+            color: #08120c;
+            border: none;
+            border-radius: 999px;
+            padding: 0.44rem 1.2rem;
+            font-size: 0.85rem;
+            font-weight: 700;
+            transition: transform 0.15s ease, filter 0.15s ease;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        .btn-pill-accent:hover {
+            filter: brightness(1.08);
+            transform: translateY(-1px);
+            color: #08120c;
+        }
+
+        .btn-pill-danger {
+            border: 1px solid rgba(255, 92, 114, 0.45);
+            color: #ff8e9e;
+            border-radius: 999px;
+            padding: 0.34rem 0.9rem;
+            font-size: 0.8rem;
+            font-weight: 600;
+            background: rgba(220, 53, 69, 0.10);
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .btn-pill-danger:hover {
+            background: rgba(220, 53, 69, 0.25);
+            border-color: #ff6b81;
+            color: #fff;
+        }
+
+        .user-chip {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--border-subtle);
+            border-radius: 999px;
+            padding: 0.32rem 0.85rem;
+            font-size: 0.82rem;
+            color: #dce4ee;
+        }
+
+        .page-title {
+            font-family: 'Instrument Serif', Georgia, serif;
+            font-size: clamp(2.2rem, 4.2vw, 3.1rem);
+            color: #fff;
+            margin-bottom: 0.3rem;
+        }
+
+        .panel-card {
+            background: rgba(20, 25, 34, 0.88);
+            border: 1px solid var(--border-subtle);
+            border-radius: 18px;
+            padding: 1.4rem;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+        }
+
+        .field-label {
+            font-size: 0.72rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--text-muted);
+            font-weight: 600;
+            margin-bottom: 0.38rem;
+        }
+
+        .mediary-input,
+        .mediary-select {
+            background-color: var(--bg-input);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-primary);
+            border-radius: 10px;
+            font-size: 0.9rem;
+            padding: 0.55rem 0.85rem;
+        }
+
+        .mediary-input::placeholder { color: #5c6a7d; }
+
+        .mediary-input:focus,
+        .mediary-select:focus {
+            background-color: #121722;
+            color: #fff;
+            border-color: rgba(0, 224, 84, 0.65);
+            box-shadow: 0 0 0 3px rgba(0, 224, 84, 0.14);
+        }
+
+        .mediary-select option {
+            background: #141922;
+            color: #f4f6f9;
+        }
+
+        .list-row-btn {
+            width: 100%;
+            text-align: left;
+            background: rgba(12, 15, 20, 0.55);
+            border: 1px solid var(--border-subtle);
+            border-radius: 12px;
+            padding: 0.85rem 1rem;
+            color: var(--text-primary);
+            cursor: pointer;
+            transition: all 0.16s ease;
+        }
+
+        .list-row-btn:hover {
+            background: var(--bg-surface-hover);
+            border-color: var(--border-strong);
+        }
+
+        .list-row-btn.active {
+            border-color: rgba(0, 224, 84, 0.65);
+            background: rgba(0, 224, 84, 0.08);
+        }
+
+        .list-row-title {
+            font-weight: 700;
+            font-size: 0.95rem;
+            color: #fff;
+        }
+
+        .list-row-desc {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-top: 0.2rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .count-pill {
+            font-size: 0.72rem;
+            font-weight: 700;
+            padding: 0.2rem 0.58rem;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.08);
+            color: #dce4ee;
+            white-space: nowrap;
+        }
+
+        .selected-list-title {
+            font-family: 'Instrument Serif', Georgia, serif;
+            font-size: 2.3rem;
+            line-height: 1.05;
+            color: #fff;
+        }
+
+        .poster-card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            border-radius: 14px;
+            overflow: hidden;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            transition: transform 0.18s ease, border-color 0.18s ease;
+        }
+
+        .poster-card:hover {
+            transform: translateY(-3px);
+            border-color: rgba(0, 224, 84, 0.42);
+        }
+
+        .poster-art {
+            position: relative;
+            height: 140px;
+            padding: 0.85rem 1rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            text-decoration: none;
+            color: inherit;
+        }
+
+        .art-movie-0 { background: linear-gradient(135deg, #102a43 0%, #1c4e63 52%, #0d1b2a 100%); }
+        .art-movie-1 { background: linear-gradient(135deg, #2b193d 0%, #5c2751 55%, #161026 100%); }
+        .art-movie-2 { background: linear-gradient(135deg, #12332c 0%, #1c6b53 55%, #0c1c1a 100%); }
+        .art-tv-0    { background: linear-gradient(135deg, #1b2838 0%, #2f4f4f 52%, #111820 100%); }
+        .art-tv-1    { background: linear-gradient(135deg, #2c1624 0%, #702632 55%, #190e15 100%); }
+        .art-tv-2    { background: linear-gradient(135deg, #17203d 0%, #374785 55%, #0e1326 100%); }
+        .art-book-0  { background: linear-gradient(135deg, #3b2614 0%, #8c4f1e 55%, #1d140c 100%); }
+        .art-book-1  { background: linear-gradient(135deg, #2d261a 0%, #6b5b3e 55%, #17140e 100%); }
+        .art-book-2  { background: linear-gradient(135deg, #3a1f28 0%, #7d3c4e 55%, #1c1015 100%); }
+
+        .type-tag {
+            font-size: 0.66rem;
+            text-transform: uppercase;
+            letter-spacing: 0.11em;
+            font-weight: 700;
+            padding: 0.22rem 0.58rem;
+            border-radius: 999px;
+            background: rgba(12, 15, 20, 0.58);
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+        }
+
+        .poster-monogram {
+            font-family: 'Instrument Serif', Georgia, serif;
+            font-size: 1.85rem;
+            line-height: 1.05;
+            color: rgba(255, 255, 255, 0.95);
+            text-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
+        }
+
+        .poster-body {
+            padding: 0.85rem 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+            margin-top: auto;
+        }
+
+        .mediary-alert-error {
+            background: rgba(220, 53, 69, 0.14);
+            border: 1px solid rgba(220, 53, 69, 0.45);
+            color: #ffb3bc;
+            border-radius: 12px;
+            padding: 0.8rem 1rem;
+            font-size: 0.88rem;
+        }
+
+        .mediary-alert-success {
+            background: rgba(0, 224, 84, 0.12);
+            border: 1px solid rgba(0, 224, 84, 0.42);
+            color: #9bf5be;
+            border-radius: 12px;
+            padding: 0.8rem 1rem;
+            font-size: 0.88rem;
+        }
+
+        .empty-state {
+            background: rgba(12, 15, 20, 0.45);
+            border: 1px dashed var(--border-strong);
+            border-radius: 14px;
+            padding: 2.25rem 1.25rem;
+            text-align: center;
+            color: var(--text-muted);
+        }
+
+        .empty-state-title {
+            font-family: 'Instrument Serif', Georgia, serif;
+            font-size: 1.65rem;
+            color: var(--text-primary);
+            margin-bottom: 0.25rem;
+        }
+    </style>
+</head>
+<body>
+<nav class="mediary-nav py-3">
+    <div class="container d-flex flex-wrap align-items-center justify-content-between gap-3">
+        <a class="brand-mark" href="/">
+            <span class="brand-word">Mediary</span>
+        </a>
+        <div class="header-media-nav" role="navigation" aria-label="Navigation">
+            <a class="header-nav-link" href="/">Catalog</a>
+            <a class="header-nav-link active" href="/lists">My Lists</a>
+        </div>
+        <div class="d-flex align-items-center gap-2" id="authNav">
+            <a class="btn-pill-ghost" href="/login">Sign in</a>
+        </div>
+    </div>
+</nav>
+
+<main class="container py-4 pb-5">
+    <header class="mb-4">
+        <h1 class="page-title">Your Curated Lists</h1>
+        <p class="text-secondary mb-0">
+            Build personal collections across Films, TV Shows, and Books — like playlists for everything you watch and read.
+        </p>
+    </header>
+
+    <div id="globalError" class="mediary-alert-error d-none mb-3" role="alert"></div>
+    <div id="globalSuccess" class="mediary-alert-success d-none mb-3" role="status"></div>
+
+    <div class="row g-4">
+        <div class="col-lg-4">
+            <section class="panel-card mb-4">
+                <h2 class="h6 text-uppercase text-secondary mb-3" style="letter-spacing: 0.1em;">Create New List</h2>
+                <form id="createListForm" novalidate>
+                    <div class="mb-3">
+                        <label for="newListName" class="form-label field-label">List Name *</label>
+                        <input type="text" class="form-control mediary-input" id="newListName" maxlength="150" placeholder="e.g. Late Night Sci-Fi" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="newListDesc" class="form-label field-label">Description</label>
+                        <textarea class="form-control mediary-input" id="newListDesc" rows="2" placeholder="What connects these titles?"></textarea>
+                    </div>
+                    <button type="submit" class="btn-pill-accent w-100">Create List</button>
+                </form>
+            </section>
+
+            <section class="panel-card">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h2 class="h6 text-uppercase text-secondary mb-0" style="letter-spacing: 0.1em;">Your Lists</h2>
+                    <span id="listsCountBadge" class="count-pill">0</span>
+                </div>
+                <div id="listsSidebar" class="d-flex flex-column gap-2">
+                    <div class="text-secondary small">Loading your lists...</div>
+                </div>
+            </section>
+        </div>
+
+        <div class="col-lg-8">
+            <section class="panel-card" id="workspaceCard">
+                <div id="noListSelected" class="empty-state">
+                    <div class="empty-state-title">Pick or create a list</div>
+                    <p class="mb-0 small">Select one of your lists on the left — or create your first collection — to add Films, TV Shows, and Books.</p>
+                </div>
+
+                <div id="selectedListView" class="d-none">
+                    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 pb-3 mb-3 border-bottom border-secondary border-opacity-25">
+                        <div>
+                            <h2 class="selected-list-title mb-1" id="activeListName"></h2>
+                            <p class="text-secondary small mb-0" id="activeListDesc"></p>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <button type="button" class="btn-pill-ghost" id="toggleEditBtn">Edit</button>
+                            <button type="button" class="btn-pill-danger" id="deleteListBtn">Delete List</button>
+                        </div>
+                    </div>
+
+                    <form id="editListForm" class="p-3 mb-4 rounded-3 d-none" style="background: rgba(12,15,20,0.55); border: 1px solid var(--border-subtle);" novalidate>
+                        <div class="row g-3">
+                            <div class="col-md-5">
+                                <label for="editListName" class="form-label field-label">List Name *</label>
+                                <input type="text" class="form-control mediary-input" id="editListName" maxlength="150" required>
+                            </div>
+                            <div class="col-md-7">
+                                <label for="editListDesc" class="form-label field-label">Description</label>
+                                <input type="text" class="form-control mediary-input" id="editListDesc">
+                            </div>
+                        </div>
+                        <div class="d-flex gap-2 mt-3">
+                            <button type="submit" class="btn-pill-accent">Save Changes</button>
+                            <button type="button" class="btn-pill-ghost" id="cancelEditBtn">Cancel</button>
+                        </div>
+                    </form>
+
+                    <form id="addItemForm" class="row g-2 align-items-end mb-4" novalidate>
+                        <div class="col-sm">
+                            <label for="mediaPicker" class="form-label field-label">Add Title From Catalog</label>
+                            <select class="form-select mediary-select" id="mediaPicker">
+                                <option value="">Loading catalog...</option>
+                            </select>
+                        </div>
+                        <div class="col-sm-auto">
+                            <button type="submit" class="btn-pill-accent w-100">+ Add to List</button>
+                        </div>
+                    </form>
+
+                    <div id="listItemsGrid" class="row g-3"></div>
+                </div>
+            </section>
+        </div>
+    </div>
+</main>
+
+<script th:inline="javascript">
+    const csrfToken = /*[[${_csrf != null ? _csrf.token : ''}]]*/ "";
+    const csrfHeader = /*[[${_csrf != null ? _csrf.headerName : 'X-CSRF-TOKEN'}]]*/ "X-CSRF-TOKEN";
+
+    const globalError = document.getElementById("globalError");
+    const globalSuccess = document.getElementById("globalSuccess");
+    const listsSidebar = document.getElementById("listsSidebar");
+    const listsCountBadge = document.getElementById("listsCountBadge");
+    const noListSelected = document.getElementById("noListSelected");
+    const selectedListView = document.getElementById("selectedListView");
+    const activeListName = document.getElementById("activeListName");
+    const activeListDesc = document.getElementById("activeListDesc");
+    const listItemsGrid = document.getElementById("listItemsGrid");
+    const mediaPicker = document.getElementById("mediaPicker");
+
+    const createListForm = document.getElementById("createListForm");
+    const editListForm = document.getElementById("editListForm");
+    const addItemForm = document.getElementById("addItemForm");
+    const toggleEditBtn = document.getElementById("toggleEditBtn");
+    const cancelEditBtn = document.getElementById("cancelEditBtn");
+    const deleteListBtn = document.getElementById("deleteListBtn");
+
+    let myLists = [];
+    let selectedListId = null;
+
+    function clearBanners() {
+        globalError.classList.add("d-none");
+        globalSuccess.classList.add("d-none");
+    }
+
+    function showError(msg) {
+        globalSuccess.classList.add("d-none");
+        globalError.textContent = msg;
+        globalError.classList.remove("d-none");
+    }
+
+    function showSuccess(msg) {
+        globalError.classList.add("d-none");
+        globalSuccess.textContent = msg;
+        globalSuccess.classList.remove("d-none");
+    }
+
+    function formatTypeLabel(mediaType) {
+        if (mediaType === "Movie") return "Film";
+        if (mediaType === "TV_Show") return "TV Show";
+        return mediaType || "Unknown";
+    }
+
+    function posterClassForItem(item) {
+        const variant = Math.abs(Number(item.media_id || 0)) % 3;
+        if (item.media_type === "Movie") return "art-movie-" + variant;
+        if (item.media_type === "TV_Show") return "art-tv-" + variant;
+        if (item.media_type === "Book") return "art-book-" + variant;
+        return "art-movie-0";
+    }
+
+    function jsonHeaders() {
+        return {
+            "Content-Type": "application/json",
+            ...(csrfToken ? { [csrfHeader]: csrfToken } : {})
+        };
+    }
+
+    function renderSidebar() {
+        listsSidebar.replaceChildren();
+        listsCountBadge.textContent = String(myLists.length);
+
+        if (myLists.length === 0) {
+            const empty = document.createElement("div");
+            empty.className = "text-secondary small";
+            empty.textContent = "No lists yet. Create your first one above!";
+            listsSidebar.append(empty);
+            return;
+        }
+
+        for (const list of myLists) {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "list-row-btn" + (list.list_id === selectedListId ? " active" : "");
+
+            const top = document.createElement("div");
+            top.className = "d-flex justify-content-between align-items-center gap-2";
+
+            const title = document.createElement("span");
+            title.className = "list-row-title";
+            title.textContent = list.list_name;
+
+            const badge = document.createElement("span");
+            badge.className = "count-pill";
+            const count = Number(list.item_count ?? 0);
+            badge.textContent = count === 1 ? "1 title" : count + " titles";
+
+            top.append(title, badge);
+            btn.append(top);
+
+            if (list.description) {
+                const desc = document.createElement("div");
+                desc.className = "list-row-desc";
+                desc.textContent = list.description;
+                btn.append(desc);
+            }
+
+            btn.addEventListener("click", () => selectList(list.list_id));
+            listsSidebar.append(btn);
+        }
+    }
+
+    function renderSelectedHeader() {
+        const current = myLists.find((l) => l.list_id === selectedListId);
+        if (!current) {
+            selectedListView.classList.add("d-none");
+            noListSelected.classList.remove("d-none");
+            return;
+        }
+        noListSelected.classList.add("d-none");
+        selectedListView.classList.remove("d-none");
+        activeListName.textContent = current.list_name;
+        activeListDesc.textContent = current.description || "No description added yet.";
+        document.getElementById("editListName").value = current.list_name || "";
+        document.getElementById("editListDesc").value = current.description || "";
+    }
+
+    function renderItems(items) {
+        listItemsGrid.replaceChildren();
+        if (!Array.isArray(items) || items.length === 0) {
+            const col = document.createElement("div");
+            col.className = "col-12";
+            const box = document.createElement("div");
+            box.className = "empty-state";
+            const t = document.createElement("div");
+            t.className = "empty-state-title";
+            t.textContent = "This list is empty.";
+            const p = document.createElement("p");
+            p.className = "mb-0 small";
+            p.textContent = "Use the catalog picker above to add Films, TV Shows, or Books.";
+            box.append(t, p);
+            col.append(box);
+            listItemsGrid.append(col);
+            return;
+        }
+
+        for (const item of items) {
+            const col = document.createElement("div");
+            col.className = "col-sm-6";
+
+            const card = document.createElement("article");
+            card.className = "poster-card";
+
+            const art = document.createElement("a");
+            art.href = "/?media=" + encodeURIComponent(item.media_id);
+            art.className = "poster-art " + posterClassForItem(item);
+
+            const artTop = document.createElement("div");
+            artTop.className = "d-flex justify-content-between align-items-center";
+
+            const tag = document.createElement("span");
+            tag.className = "type-tag";
+            tag.textContent = formatTypeLabel(item.media_type);
+
+            const year = document.createElement("span");
+            year.className = "small text-light opacity-75";
+            year.textContent = item.release_year != null ? String(item.release_year) : "";
+
+            artTop.append(tag, year);
+
+            const title = document.createElement("div");
+            title.className = "poster-monogram";
+            title.textContent = item.title;
+
+            art.append(artTop, title);
+
+            const body = document.createElement("div");
+            body.className = "poster-body";
+
+            const genre = document.createElement("span");
+            genre.className = "small text-secondary";
+            genre.textContent = item.genre || "Uncategorized";
+
+            const removeBtn = document.createElement("button");
+            removeBtn.type = "button";
+            removeBtn.className = "btn-pill-danger";
+            removeBtn.style.padding = "0.24rem 0.7rem";
+            removeBtn.style.fontSize = "0.75rem";
+            removeBtn.textContent = "Remove";
+            removeBtn.addEventListener("click", () => removeItem(item.media_id, item.title));
+
+            body.append(genre, removeBtn);
+            card.append(art, body);
+            col.append(card);
+            listItemsGrid.append(col);
+        }
+    }
+
+    async function loadLists(keepSelection = true) {
+        try {
+            const response = await fetch("/api/lists", { credentials: "same-origin" });
+            if (response.status === 401) {
+                window.location.href = "/login";
+                return;
+            }
+            myLists = await response.json();
+            if (!keepSelection || !myLists.some((l) => l.list_id === selectedListId)) {
+                selectedListId = myLists.length > 0 ? myLists[0].list_id : null;
+            }
+            renderSidebar();
+            renderSelectedHeader();
+            if (selectedListId != null) {
+                await loadSelectedItems();
+            }
+        } catch (err) {
+            showError("Failed to load lists: " + err.message);
+        }
+    }
+
+    async function selectList(listId) {
+        clearBanners();
+        editListForm.classList.add("d-none");
+        selectedListId = listId;
+        renderSidebar();
+        renderSelectedHeader();
+        await loadSelectedItems();
+    }
+
+    async function loadSelectedItems() {
+        if (selectedListId == null) return;
+        try {
+            const response = await fetch("/api/lists/" + encodeURIComponent(selectedListId) + "/items", {
+                credentials: "same-origin"
+            });
+            const payload = await response.json();
+            if (!response.ok) {
+                showError(payload.message || "Unable to load list items.");
+                return;
+            }
+            renderItems(payload);
+        } catch (err) {
+            showError("Failed to load list items: " + err.message);
+        }
+    }
+
+    async function loadCatalogPicker() {
+        try {
+            const response = await fetch("/api/media?limit=50", { credentials: "same-origin" });
+            const items = await response.json();
+            mediaPicker.replaceChildren();
+
+            const placeholder = document.createElement("option");
+            placeholder.value = "";
+            placeholder.textContent = "Choose a Film, TV Show, or Book...";
+            mediaPicker.append(placeholder);
+
+            for (const item of items) {
+                const opt = document.createElement("option");
+                opt.value = String(item.media_id);
+                const yr = item.release_year != null ? " · " + item.release_year : "";
+                opt.textContent = item.title + " (" + formatTypeLabel(item.media_type) + yr + ")";
+                mediaPicker.append(opt);
+            }
+        } catch (_) {
+            mediaPicker.replaceChildren();
+            const opt = document.createElement("option");
+            opt.value = "";
+            opt.textContent = "Unable to load catalog";
+            mediaPicker.append(opt);
+        }
+    }
+
+    async function removeItem(mediaId, title) {
+        clearBanners();
+        try {
+            const response = await fetch(
+                "/api/lists/" + encodeURIComponent(selectedListId) + "/items/" + encodeURIComponent(mediaId),
+                {
+                    method: "DELETE",
+                    credentials: "same-origin",
+                    headers: csrfToken ? { [csrfHeader]: csrfToken } : {}
+                }
+            );
+            if (response.status === 204) {
+                showSuccess('Removed "' + title + '" from list.');
+                await loadLists(true);
+                return;
+            }
+            const payload = await response.json().catch(() => ({}));
+            showError(payload.message || "Could not remove item.");
+        } catch (err) {
+            showError("Request failed: " + err.message);
+        }
+    }
+
+    createListForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        clearBanners();
+        try {
+            const response = await fetch("/api/lists", {
+                method: "POST",
+                credentials: "same-origin",
+                headers: jsonHeaders(),
+                body: JSON.stringify({
+                    list_name: document.getElementById("newListName").value,
+                    description: document.getElementById("newListDesc").value
+                })
+            });
+            const payload = await response.json().catch(() => ({}));
+            if (!response.ok) {
+                showError(payload.message || "Could not create list.");
+                return;
+            }
+            createListForm.reset();
+            selectedListId = payload.list_id;
+            showSuccess('Created list "' + payload.list_name + '".');
+            await loadLists(true);
+        } catch (err) {
+            showError("Request failed: " + err.message);
+        }
+    });
+
+    editListForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        clearBanners();
+        try {
+            const response = await fetch("/api/lists/" + encodeURIComponent(selectedListId), {
+                method: "PUT",
+                credentials: "same-origin",
+                headers: jsonHeaders(),
+                body: JSON.stringify({
+                    list_name: document.getElementById("editListName").value,
+                    description: document.getElementById("editListDesc").value
+                })
+            });
+            const payload = await response.json().catch(() => ({}));
+            if (!response.ok) {
+                showError(payload.message || "Could not update list.");
+                return;
+            }
+            editListForm.classList.add("d-none");
+            showSuccess('Updated list "' + payload.list_name + '".');
+            await loadLists(true);
+        } catch (err) {
+            showError("Request failed: " + err.message);
+        }
+    });
+
+    deleteListBtn.addEventListener("click", async () => {
+        const current = myLists.find((l) => l.list_id === selectedListId);
+        if (!current) return;
+        const ok = window.confirm(
+            'Delete list "' + current.list_name + '"? All items inside this list will also be removed.'
+        );
+        if (!ok) return;
+        clearBanners();
+        try {
+            const response = await fetch("/api/lists/" + encodeURIComponent(selectedListId), {
+                method: "DELETE",
+                credentials: "same-origin",
+                headers: csrfToken ? { [csrfHeader]: csrfToken } : {}
+            });
+            if (response.status === 204) {
+                showSuccess('Deleted list "' + current.list_name + '".');
+                selectedListId = null;
+                await loadLists(false);
+                return;
+            }
+            const payload = await response.json().catch(() => ({}));
+            showError(payload.message || "Could not delete list.");
+        } catch (err) {
+            showError("Request failed: " + err.message);
+        }
+    });
+
+    addItemForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        clearBanners();
+        const mediaId = Number(mediaPicker.value);
+        if (!mediaId) {
+            showError("Please choose a title from the catalog first.");
+            return;
+        }
+        try {
+            const response = await fetch("/api/lists/" + encodeURIComponent(selectedListId) + "/items", {
+                method: "POST",
+                credentials: "same-origin",
+                headers: jsonHeaders(),
+                body: JSON.stringify({ media_id: mediaId })
+            });
+            const payload = await response.json().catch(() => ({}));
+            if (response.status === 409) {
+                showError("That title is already in this list.");
+                return;
+            }
+            if (!response.ok) {
+                showError(payload.message || "Could not add title to list.");
+                return;
+            }
+            mediaPicker.value = "";
+            showSuccess('Added "' + payload.title + '" to list.');
+            await loadLists(true);
+        } catch (err) {
+            showError("Request failed: " + err.message);
+        }
+    });
+
+    toggleEditBtn.addEventListener("click", () => {
+        editListForm.classList.toggle("d-none");
+    });
+
+    cancelEditBtn.addEventListener("click", () => {
+        editListForm.classList.add("d-none");
+    });
+
+    async function loadAuthNav() {
+        try {
+            const response = await fetch("/api/auth/me", { credentials: "same-origin" });
+            if (!response.ok) return;
+            const user = await response.json();
+            const nav = document.getElementById("authNav");
+            nav.replaceChildren();
+
+            if (user.role === "Admin") {
+                const adminLink = document.createElement("a");
+                adminLink.href = "/admin/media";
+                adminLink.className = "btn-pill-accent";
+                adminLink.textContent = "Admin";
+                nav.append(adminLink);
+            }
+
+            const chip = document.createElement("span");
+            chip.className = "user-chip";
+            chip.textContent = user.username + " \u00B7 " + user.role;
+
+            const logoutBtn = document.createElement("button");
+            logoutBtn.type = "button";
+            logoutBtn.className = "btn-pill-ghost";
+            logoutBtn.textContent = "Sign out";
+            logoutBtn.addEventListener("click", async () => {
+                await fetch("/api/auth/logout", {
+                    method: "POST",
+                    credentials: "same-origin",
+                    headers: csrfToken ? { [csrfHeader]: csrfToken } : {}
+                });
+                window.location.href = "/";
+            });
+
+            nav.append(chip, logoutBtn);
+        } catch (_) {}
+    }
+
+    loadAuthNav();
+    loadCatalogPicker();
+    loadLists();
+</script>
+</body>
+</html>
