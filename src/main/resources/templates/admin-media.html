@@ -1,0 +1,786 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Mediary — Admin Catalog Studio</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --bg-canvas: #0c0f14;
+            --bg-surface: #141922;
+            --bg-surface-hover: #1b222e;
+            --bg-input: #0f131b;
+            --border-subtle: rgba(255, 255, 255, 0.08);
+            --border-strong: rgba(255, 255, 255, 0.16);
+            --text-primary: #f4f6f9;
+            --text-muted: #92a0b3;
+            --accent-green: #00e054;
+            --accent-amber: #ff8000;
+            --accent-blue: #40bcf4;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            background-color: var(--bg-canvas);
+            background-image:
+                radial-gradient(ellipse 75% 45% at 15% -5%, rgba(0, 224, 84, 0.09), transparent 60%),
+                radial-gradient(ellipse 65% 40% at 88% 0%, rgba(64, 188, 244, 0.08), transparent 55%);
+            color: var(--text-primary);
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+            min-height: 100vh;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .mediary-nav {
+            position: sticky;
+            top: 0;
+            z-index: 200;
+            background: rgba(12, 15, 20, 0.84);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        .brand-mark {
+            display: inline-flex;
+            align-items: center;
+            text-decoration: none;
+            color: var(--text-primary);
+        }
+
+        .brand-word {
+            font-family: 'Instrument Serif', Georgia, serif;
+            font-size: 1.85rem;
+            letter-spacing: 0.015em;
+            line-height: 1;
+        }
+
+        .header-media-nav {
+            display: flex;
+            align-items: center;
+            gap: 0.35rem;
+            flex-wrap: wrap;
+        }
+
+        .header-nav-link {
+            background: transparent;
+            border: 1px solid transparent;
+            color: var(--text-muted);
+            border-radius: 999px;
+            padding: 0.38rem 0.95rem;
+            font-size: 0.82rem;
+            font-weight: 600;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            text-decoration: none;
+            transition: color 0.18s ease, background-color 0.18s ease;
+        }
+
+        .header-nav-link:hover {
+            color: #fff;
+            background: rgba(255, 255, 255, 0.06);
+        }
+
+        .header-nav-link.active {
+            color: #08120c;
+            background: var(--accent-green);
+            border-color: var(--accent-green);
+        }
+
+        .btn-pill-ghost {
+            border: 1px solid var(--border-strong);
+            color: var(--text-primary);
+            border-radius: 999px;
+            padding: 0.38rem 1rem;
+            font-size: 0.84rem;
+            font-weight: 500;
+            background: transparent;
+            transition: all 0.18s ease;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        .btn-pill-ghost:hover {
+            border-color: var(--text-primary);
+            background: rgba(255, 255, 255, 0.06);
+            color: #fff;
+        }
+
+        .btn-pill-accent {
+            background: var(--accent-green);
+            color: #08120c;
+            border: none;
+            border-radius: 999px;
+            padding: 0.45rem 1.25rem;
+            font-size: 0.86rem;
+            font-weight: 700;
+            transition: transform 0.15s ease, filter 0.15s ease;
+            cursor: pointer;
+        }
+
+        .btn-pill-accent:hover {
+            filter: brightness(1.08);
+            transform: translateY(-1px);
+            color: #08120c;
+        }
+
+        .btn-pill-danger {
+            border: 1px solid rgba(255, 92, 114, 0.45);
+            color: #ff8e9e;
+            border-radius: 999px;
+            padding: 0.3rem 0.85rem;
+            font-size: 0.78rem;
+            font-weight: 600;
+            background: rgba(220, 53, 69, 0.10);
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .btn-pill-danger:hover {
+            background: rgba(220, 53, 69, 0.25);
+            border-color: #ff6b81;
+            color: #fff;
+        }
+
+        .user-chip {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--border-subtle);
+            border-radius: 999px;
+            padding: 0.32rem 0.85rem;
+            font-size: 0.82rem;
+            color: #dce4ee;
+        }
+
+        .page-title {
+            font-family: 'Instrument Serif', Georgia, serif;
+            font-size: clamp(2.1rem, 4vw, 3rem);
+            color: #fff;
+            margin-bottom: 0.35rem;
+        }
+
+        .studio-card {
+            background: rgba(20, 25, 34, 0.88);
+            border: 1px solid var(--border-subtle);
+            border-radius: 18px;
+            padding: 1.5rem;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+        }
+
+        .field-label {
+            font-size: 0.72rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--text-muted);
+            font-weight: 600;
+            margin-bottom: 0.38rem;
+        }
+
+        .mediary-input,
+        .mediary-select {
+            background-color: var(--bg-input);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-primary);
+            border-radius: 10px;
+            font-size: 0.9rem;
+            padding: 0.55rem 0.85rem;
+        }
+
+        .mediary-input::placeholder { color: #5c6a7d; }
+
+        .mediary-input:focus,
+        .mediary-select:focus {
+            background-color: #121722;
+            color: #fff;
+            border-color: rgba(0, 224, 84, 0.65);
+            box-shadow: 0 0 0 3px rgba(0, 224, 84, 0.14);
+        }
+
+        .mediary-select:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .mediary-select option {
+            background: #141922;
+            color: #f4f6f9;
+        }
+
+        .subtype-box {
+            background: rgba(12, 15, 20, 0.55);
+            border: 1px solid var(--border-subtle);
+            border-radius: 12px;
+            padding: 1rem 1.15rem;
+        }
+
+        .mediary-alert-error {
+            background: rgba(220, 53, 69, 0.14);
+            border: 1px solid rgba(220, 53, 69, 0.45);
+            color: #ffb3bc;
+            border-radius: 12px;
+            padding: 0.8rem 1rem;
+            font-size: 0.88rem;
+        }
+
+        .mediary-alert-success {
+            background: rgba(0, 224, 84, 0.12);
+            border: 1px solid rgba(0, 224, 84, 0.42);
+            color: #9bf5be;
+            border-radius: 12px;
+            padding: 0.8rem 1rem;
+            font-size: 0.88rem;
+        }
+
+        .catalog-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0 0.5rem;
+        }
+
+        .catalog-table thead th {
+            font-size: 0.72rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--text-muted);
+            font-weight: 600;
+            padding: 0.4rem 0.75rem;
+            border: none;
+        }
+
+        .catalog-table tbody tr {
+            background: rgba(15, 19, 27, 0.85);
+            transition: background-color 0.15s ease;
+        }
+
+        .catalog-table tbody tr:hover {
+            background: var(--bg-surface-hover);
+        }
+
+        .catalog-table tbody td {
+            padding: 0.75rem;
+            vertical-align: middle;
+            border-top: 1px solid var(--border-subtle);
+            border-bottom: 1px solid var(--border-subtle);
+            font-size: 0.88rem;
+        }
+
+        .catalog-table tbody td:first-child {
+            border-left: 1px solid var(--border-subtle);
+            border-top-left-radius: 10px;
+            border-bottom-left-radius: 10px;
+        }
+
+        .catalog-table tbody td:last-child {
+            border-right: 1px solid var(--border-subtle);
+            border-top-right-radius: 10px;
+            border-bottom-right-radius: 10px;
+        }
+
+        .type-pill {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            font-weight: 700;
+            padding: 0.24rem 0.65rem;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.08);
+            color: #e4ebf5;
+        }
+    </style>
+</head>
+<body>
+<nav class="mediary-nav py-3">
+    <div class="container d-flex flex-wrap align-items-center justify-content-between gap-3">
+        <a class="brand-mark" href="/">
+            <span class="brand-word">Mediary</span>
+        </a>
+        <div class="header-media-nav" role="navigation" aria-label="Navigation">
+            <a class="header-nav-link" href="/">Catalog</a>
+            <a class="header-nav-link active" href="/admin/media">Admin Studio</a>
+        </div>
+        <div class="d-flex align-items-center gap-2" id="authNav">
+            <a class="btn-pill-ghost" href="/login">Sign in</a>
+        </div>
+    </div>
+</nav>
+
+<main class="container py-4 pb-5">
+    <header class="mb-4">
+        <h1 class="page-title">Admin Catalog Studio</h1>
+        <p class="text-secondary mb-0">
+            Create, edit, or remove Films, TV Shows, and Books atomically across <code>media</code> and subtype tables.
+        </p>
+    </header>
+
+    <div class="row g-4">
+        <div class="col-lg-5">
+            <section class="studio-card">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h2 class="h5 mb-0 text-white" id="formHeading">Add New Title</h2>
+                    <button type="button" class="btn-pill-ghost btn-sm d-none" id="cancelEditBtn">Cancel Edit</button>
+                </div>
+
+                <div id="formError" class="mediary-alert-error d-none mb-3" role="alert"></div>
+                <div id="formSuccess" class="mediary-alert-success d-none mb-3" role="status"></div>
+
+                <form id="adminMediaForm" novalidate>
+                    <input type="hidden" id="editingMediaId" value="">
+
+                    <div class="mb-3">
+                        <label for="title" class="form-label field-label">Title *</label>
+                        <input type="text" class="form-control mediary-input" id="title" required maxlength="255" placeholder="e.g. Interstellar">
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-6">
+                            <label for="mediaType" class="form-label field-label">Media Type *</label>
+                            <select class="form-select mediary-select" id="mediaType">
+                                <option value="Movie">Movie (Film)</option>
+                                <option value="TV_Show">TV Show</option>
+                                <option value="Book">Book</option>
+                            </select>
+                            <div id="typeLockedHint" class="form-text text-secondary d-none">
+                                Media type cannot be changed while editing.
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <label for="releaseYear" class="form-label field-label">Release Year</label>
+                            <input type="number" class="form-control mediary-input" id="releaseYear" min="1" max="9999" placeholder="2014">
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="genre" class="form-label field-label">Genre</label>
+                        <select class="form-select mediary-select" id="genre">
+                            <option value="">Select genre...</option>
+                            <option value="Action">Action</option>
+                            <option value="Adventure">Adventure</option>
+                            <option value="Animation">Animation</option>
+                            <option value="Biography">Biography</option>
+                            <option value="Comedy">Comedy</option>
+                            <option value="Crime">Crime</option>
+                            <option value="Documentary">Documentary</option>
+                            <option value="Drama">Drama</option>
+                            <option value="Fantasy">Fantasy</option>
+                            <option value="Historical">Historical</option>
+                            <option value="Horror">Horror</option>
+                            <option value="Mystery">Mystery</option>
+                            <option value="Non-Fiction">Non-Fiction</option>
+                            <option value="Romance">Romance</option>
+                            <option value="Sci-Fi">Sci-Fi</option>
+                            <option value="Thriller">Thriller</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="summary" class="form-label field-label">Summary</label>
+                        <textarea class="form-control mediary-input" id="summary" rows="3" placeholder="Brief synopsis..."></textarea>
+                    </div>
+
+                    <!-- Movie subtype fields -->
+                    <div id="movieFields" class="subtype-box mb-3">
+                        <div class="field-label mb-2 text-white-50">Movie Subtype Details</div>
+                        <div class="row g-3">
+                            <div class="col-7">
+                                <label for="director" class="form-label field-label">Director *</label>
+                                <input type="text" class="form-control mediary-input" id="director" maxlength="255" placeholder="Christopher Nolan">
+                            </div>
+                            <div class="col-5">
+                                <label for="durationMinutes" class="form-label field-label">Duration (min) *</label>
+                                <input type="number" class="form-control mediary-input" id="durationMinutes" min="1" placeholder="169">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TV Show subtype fields -->
+                    <div id="tvFields" class="subtype-box mb-3 d-none">
+                        <div class="field-label mb-2 text-white-50">TV Show Subtype Details</div>
+                        <div class="row g-3">
+                            <div class="col-6">
+                                <label for="seasonCount" class="form-label field-label">Seasons *</label>
+                                <input type="number" class="form-control mediary-input" id="seasonCount" min="1" placeholder="5">
+                            </div>
+                            <div class="col-6">
+                                <label for="episodeCount" class="form-label field-label">Episodes *</label>
+                                <input type="number" class="form-control mediary-input" id="episodeCount" min="1" placeholder="62">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Book subtype fields -->
+                    <div id="bookFields" class="subtype-box mb-3 d-none">
+                        <div class="field-label mb-2 text-white-50">Book Subtype Details</div>
+                        <div class="row g-3">
+                            <div class="col-7">
+                                <label for="author" class="form-label field-label">Author *</label>
+                                <input type="text" class="form-control mediary-input" id="author" maxlength="255" placeholder="Frank Herbert">
+                            </div>
+                            <div class="col-5">
+                                <label for="pageCount" class="form-label field-label">Pages *</label>
+                                <input type="number" class="form-control mediary-input" id="pageCount" min="1" placeholder="412">
+                            </div>
+                            <div class="col-12">
+                                <label for="publisher" class="form-label field-label">Publisher</label>
+                                <input type="text" class="form-control mediary-input" id="publisher" maxlength="255" placeholder="Chilton Books (optional)">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn-pill-accent flex-grow-1" id="submitBtn">Create Title</button>
+                        <button type="button" class="btn-pill-ghost" id="resetFormBtn">Clear</button>
+                    </div>
+                </form>
+            </section>
+        </div>
+
+        <div class="col-lg-7">
+            <section class="studio-card">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                    <h2 class="h5 mb-0 text-white">Manage Catalog</h2>
+                    <input type="search" class="form-control mediary-input" id="tableSearch" style="max-width: 240px;" placeholder="Filter titles...">
+                </div>
+                <div class="table-responsive">
+                    <table class="catalog-table">
+                        <thead>
+                        <tr>
+                            <th>Title</th>
+                            <th>Type</th>
+                            <th>Year</th>
+                            <th>Genre</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                        </thead>
+                        <tbody id="catalogTableBody">
+                        <tr><td colspan="5" class="text-center text-secondary py-4">Loading catalog...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+    </div>
+</main>
+
+<script th:inline="javascript">
+    const csrfToken = /*[[${_csrf != null ? _csrf.token : ''}]]*/ "";
+    const csrfHeader = /*[[${_csrf != null ? _csrf.headerName : 'X-CSRF-TOKEN'}]]*/ "X-CSRF-TOKEN";
+
+    const form = document.getElementById("adminMediaForm");
+    const formHeading = document.getElementById("formHeading");
+    const submitBtn = document.getElementById("submitBtn");
+    const cancelEditBtn = document.getElementById("cancelEditBtn");
+    const resetFormBtn = document.getElementById("resetFormBtn");
+    const editingMediaId = document.getElementById("editingMediaId");
+    const mediaTypeSelect = document.getElementById("mediaType");
+    const typeLockedHint = document.getElementById("typeLockedHint");
+    const formError = document.getElementById("formError");
+    const formSuccess = document.getElementById("formSuccess");
+    const catalogTableBody = document.getElementById("catalogTableBody");
+    const tableSearch = document.getElementById("tableSearch");
+
+    const movieFields = document.getElementById("movieFields");
+    const tvFields = document.getElementById("tvFields");
+    const bookFields = document.getElementById("bookFields");
+
+    function showBanner(el, message) {
+        el.textContent = message;
+        el.classList.remove("d-none");
+    }
+
+    function clearBanners() {
+        formError.classList.add("d-none");
+        formSuccess.classList.add("d-none");
+    }
+
+    function syncSubtypeFields() {
+        const type = mediaTypeSelect.value;
+        movieFields.classList.toggle("d-none", type !== "Movie");
+        tvFields.classList.toggle("d-none", type !== "TV_Show");
+        bookFields.classList.toggle("d-none", type !== "Book");
+    }
+
+    function resetToCreateMode() {
+        form.reset();
+        editingMediaId.value = "";
+        mediaTypeSelect.disabled = false;
+        typeLockedHint.classList.add("d-none");
+        cancelEditBtn.classList.add("d-none");
+        formHeading.textContent = "Add New Title";
+        submitBtn.textContent = "Create Title";
+        syncSubtypeFields();
+    }
+
+    function parseOptionalInt(id) {
+        const raw = document.getElementById(id).value.trim();
+        return raw === "" ? null : Number(raw);
+    }
+
+    function buildRequestBody() {
+        const type = mediaTypeSelect.value;
+        let details = {};
+        if (type === "Movie") {
+            details = {
+                director: document.getElementById("director").value.trim(),
+                duration_minutes: parseOptionalInt("durationMinutes")
+            };
+        } else if (type === "TV_Show") {
+            details = {
+                season_count: parseOptionalInt("seasonCount"),
+                episode_count: parseOptionalInt("episodeCount")
+            };
+        } else if (type === "Book") {
+            details = {
+                author: document.getElementById("author").value.trim(),
+                publisher: document.getElementById("publisher").value.trim() || null,
+                page_count: parseOptionalInt("pageCount")
+            };
+        }
+
+        return {
+            title: document.getElementById("title").value.trim(),
+            release_year: parseOptionalInt("releaseYear"),
+            genre: document.getElementById("genre").value.trim() || null,
+            summary: document.getElementById("summary").value.trim() || null,
+            media_type: type,
+            details
+        };
+    }
+
+    async function loadItemIntoEditor(mediaId) {
+        clearBanners();
+        try {
+            const response = await fetch("/api/media/" + encodeURIComponent(mediaId), {
+                credentials: "same-origin"
+            });
+            const item = await response.json();
+            if (!response.ok) {
+                showBanner(formError, item.message || "Failed to load media details.");
+                return;
+            }
+
+            editingMediaId.value = String(item.media_id);
+            document.getElementById("title").value = item.title || "";
+            document.getElementById("releaseYear").value = item.release_year != null ? String(item.release_year) : "";
+            const genreSelect = document.getElementById("genre");
+            const itemGenre = item.genre || "";
+            if (itemGenre && !Array.from(genreSelect.options).some((opt) => opt.value === itemGenre)) {
+                const extraOpt = document.createElement("option");
+                extraOpt.value = itemGenre;
+                extraOpt.textContent = itemGenre;
+                genreSelect.append(extraOpt);
+            }
+            genreSelect.value = itemGenre;
+            document.getElementById("summary").value = item.summary || "";
+            mediaTypeSelect.value = item.media_type;
+            mediaTypeSelect.disabled = true;
+            typeLockedHint.classList.remove("d-none");
+            syncSubtypeFields();
+
+            const d = item.details || {};
+            if (item.media_type === "Movie") {
+                document.getElementById("director").value = d.director || "";
+                document.getElementById("durationMinutes").value = d.duration_minutes != null ? String(d.duration_minutes) : "";
+            } else if (item.media_type === "TV_Show") {
+                document.getElementById("seasonCount").value = d.season_count != null ? String(d.season_count) : "";
+                document.getElementById("episodeCount").value = d.episode_count != null ? String(d.episode_count) : "";
+            } else if (item.media_type === "Book") {
+                document.getElementById("author").value = d.author || "";
+                document.getElementById("publisher").value = d.publisher || "";
+                document.getElementById("pageCount").value = d.page_count != null ? String(d.page_count) : "";
+            }
+
+            formHeading.textContent = "Edit Title #" + item.media_id;
+            submitBtn.textContent = "Save Changes";
+            cancelEditBtn.classList.remove("d-none");
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        } catch (err) {
+            showBanner(formError, "Unable to load media: " + err.message);
+        }
+    }
+
+    async function deleteMediaItem(item) {
+        clearBanners();
+        const confirmed = window.confirm(
+            'Delete "' + item.title + '"? This will also cascade-delete its subtype record, reviews, and list entries.'
+        );
+        if (!confirmed) return;
+
+        try {
+            const response = await fetch("/api/admin/media/" + encodeURIComponent(item.media_id), {
+                method: "DELETE",
+                credentials: "same-origin",
+                headers: csrfToken ? { [csrfHeader]: csrfToken } : {}
+            });
+
+            if (response.status === 204) {
+                if (editingMediaId.value === String(item.media_id)) {
+                    resetToCreateMode();
+                }
+                showBanner(formSuccess, 'Deleted "' + item.title + '" successfully.');
+                await loadCatalogTable();
+                return;
+            }
+
+            const payload = await response.json().catch(() => ({}));
+            showBanner(formError, payload.message || "Delete failed (HTTP " + response.status + ").");
+        } catch (err) {
+            showBanner(formError, "Delete request failed: " + err.message);
+        }
+    }
+
+    async function loadCatalogTable() {
+        const q = tableSearch.value.trim();
+        const url = "/api/media?limit=50" + (q ? "&q=" + encodeURIComponent(q) : "");
+        try {
+            const response = await fetch(url, { credentials: "same-origin" });
+            const items = await response.json();
+            catalogTableBody.replaceChildren();
+
+            if (!Array.isArray(items) || items.length === 0) {
+                const tr = document.createElement("tr");
+                const td = document.createElement("td");
+                td.colSpan = 5;
+                td.className = "text-center text-secondary py-4";
+                td.textContent = "No matching titles in catalog.";
+                tr.append(td);
+                catalogTableBody.append(tr);
+                return;
+            }
+
+            for (const item of items) {
+                const tr = document.createElement("tr");
+
+                const titleTd = document.createElement("td");
+                titleTd.className = "fw-semibold text-white";
+                titleTd.textContent = item.title;
+
+                const typeTd = document.createElement("td");
+                const badge = document.createElement("span");
+                badge.className = "type-pill";
+                badge.textContent = item.media_type === "TV_Show" ? "TV Show" : item.media_type;
+                typeTd.append(badge);
+
+                const yearTd = document.createElement("td");
+                yearTd.className = "text-secondary";
+                yearTd.textContent = item.release_year != null ? String(item.release_year) : "\u2014";
+
+                const genreTd = document.createElement("td");
+                genreTd.className = "text-secondary";
+                genreTd.textContent = item.genre || "\u2014";
+
+                const actionsTd = document.createElement("td");
+                actionsTd.className = "text-end text-nowrap";
+
+                const editBtn = document.createElement("button");
+                editBtn.type = "button";
+                editBtn.className = "btn-pill-ghost me-1";
+                editBtn.style.padding = "0.28rem 0.8rem";
+                editBtn.style.fontSize = "0.78rem";
+                editBtn.textContent = "Edit";
+                editBtn.addEventListener("click", () => loadItemIntoEditor(item.media_id));
+
+                const delBtn = document.createElement("button");
+                delBtn.type = "button";
+                delBtn.className = "btn-pill-danger";
+                delBtn.textContent = "Delete";
+                delBtn.addEventListener("click", () => deleteMediaItem(item));
+
+                actionsTd.append(editBtn, delBtn);
+                tr.append(titleTd, typeTd, yearTd, genreTd, actionsTd);
+                catalogTableBody.append(tr);
+            }
+        } catch (err) {
+            catalogTableBody.replaceChildren();
+            const tr = document.createElement("tr");
+            const td = document.createElement("td");
+            td.colSpan = 5;
+            td.className = "text-center text-danger py-4";
+            td.textContent = "Failed to load catalog: " + err.message;
+            tr.append(td);
+            catalogTableBody.append(tr);
+        }
+    }
+
+    async function loadAuthNav() {
+        try {
+            const response = await fetch("/api/auth/me", { credentials: "same-origin" });
+            if (!response.ok) return;
+            const user = await response.json();
+            const nav = document.getElementById("authNav");
+            nav.replaceChildren();
+
+            const chip = document.createElement("span");
+            chip.className = "user-chip";
+            chip.textContent = user.username + " \u00B7 " + user.role;
+
+            const logoutBtn = document.createElement("button");
+            logoutBtn.type = "button";
+            logoutBtn.className = "btn-pill-ghost";
+            logoutBtn.textContent = "Sign out";
+            logoutBtn.addEventListener("click", async () => {
+                await fetch("/api/auth/logout", {
+                    method: "POST",
+                    credentials: "same-origin",
+                    headers: csrfToken ? { [csrfHeader]: csrfToken } : {}
+                });
+                window.location.href = "/";
+            });
+
+            nav.append(chip, logoutBtn);
+        } catch (_) {}
+    }
+
+    form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        clearBanners();
+
+        const id = editingMediaId.value;
+        const isEdit = id !== "";
+        const url = isEdit ? "/api/admin/media/" + encodeURIComponent(id) : "/api/admin/media";
+        const method = isEdit ? "PUT" : "POST";
+
+        try {
+            const response = await fetch(url, {
+                method,
+                credentials: "same-origin",
+                headers: {
+                    "Content-Type": "application/json",
+                    ...(csrfToken ? { [csrfHeader]: csrfToken } : {})
+                },
+                body: JSON.stringify(buildRequestBody())
+            });
+
+            const payload = await response.json().catch(() => ({}));
+            if (!response.ok) {
+                showBanner(formError, payload.message || "Request failed (HTTP " + response.status + ").");
+                return;
+            }
+
+            showBanner(
+                formSuccess,
+                isEdit
+                    ? 'Updated "' + payload.title + '" successfully.'
+                    : 'Created "' + payload.title + '" (ID #' + payload.media_id + ').'
+            );
+            resetToCreateMode();
+            await loadCatalogTable();
+        } catch (err) {
+            showBanner(formError, "Unable to save title: " + err.message);
+        }
+    });
+
+    mediaTypeSelect.addEventListener("change", syncSubtypeFields);
+    cancelEditBtn.addEventListener("click", () => { clearBanners(); resetToCreateMode(); });
+    resetFormBtn.addEventListener("click", () => { clearBanners(); resetToCreateMode(); });
+    tableSearch.addEventListener("input", loadCatalogTable);
+
+    syncSubtypeFields();
+    loadAuthNav();
+    loadCatalogTable();
+</script>
+</body>
+</html>
