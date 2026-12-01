@@ -300,11 +300,13 @@
         </a>
         <div class="header-media-nav" role="navigation" aria-label="Navigation">
             <a class="header-nav-link" href="/">Catalog</a>
+            <a class="header-nav-link" href="/library">My Library</a>
             <a class="header-nav-link" href="/lists">My Lists</a>
             <a class="header-nav-link active" href="/admin/media">Admin Studio</a>
         </div>
-        <div class="d-flex align-items-center gap-2" id="authNav">
+        <div class="d-flex flex-wrap align-items-center gap-2" id="authNav">
             <a class="btn-pill-ghost" href="/login">Sign in</a>
+            <a class="btn-pill-accent" href="/register">Create account</a>
         </div>
     </div>
 </nav>
@@ -466,6 +468,7 @@
     </div>
 </main>
 
+<script th:src="@{/js/auth.js}"></script>
 <script th:inline="javascript">
     const csrfToken = /*[[${_csrf != null ? _csrf.token : ''}]]*/ "";
     const csrfHeader = /*[[${_csrf != null ? _csrf.headerName : 'X-CSRF-TOKEN'}]]*/ "X-CSRF-TOKEN";
@@ -706,35 +709,6 @@
         }
     }
 
-    async function loadAuthNav() {
-        try {
-            const response = await fetch("/api/auth/me", { credentials: "same-origin" });
-            if (!response.ok) return;
-            const user = await response.json();
-            const nav = document.getElementById("authNav");
-            nav.replaceChildren();
-
-            const chip = document.createElement("span");
-            chip.className = "user-chip";
-            chip.textContent = user.username + " \u00B7 " + user.role;
-
-            const logoutBtn = document.createElement("button");
-            logoutBtn.type = "button";
-            logoutBtn.className = "btn-pill-ghost";
-            logoutBtn.textContent = "Sign out";
-            logoutBtn.addEventListener("click", async () => {
-                await fetch("/api/auth/logout", {
-                    method: "POST",
-                    credentials: "same-origin",
-                    headers: csrfToken ? { [csrfHeader]: csrfToken } : {}
-                });
-                window.location.href = "/";
-            });
-
-            nav.append(chip, logoutBtn);
-        } catch (_) {}
-    }
-
     form.addEventListener("submit", async (event) => {
         event.preventDefault();
         clearBanners();
@@ -780,7 +754,7 @@
     tableSearch.addEventListener("input", loadCatalogTable);
 
     syncSubtypeFields();
-    loadAuthNav();
+    MediaryAuth.loadNav(document.getElementById("authNav"), csrfToken ? { [csrfHeader]: csrfToken } : {});
     loadCatalogTable();
 </script>
 </body>

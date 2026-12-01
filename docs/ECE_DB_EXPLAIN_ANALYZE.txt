@@ -1,0 +1,459 @@
+mysql_version	schema_name	tcp_disabled
+8.0.46-0ubuntu0.22.04.5	mediary_test_db	1
+
+=== Initial fixture load ===
+users_inserted	media_inserted	reviews_inserted	review_insert_ms	total_load_ms
+2500	1000	250000	2866.412000000	3753.9550
+
+=== Repeat load on the same dataset ===
+users_inserted	media_inserted	reviews_inserted	review_insert_ms	total_load_ms
+0	0	0	344.550000000	518.8840
+
+=== Verified dataset before index creation ===
+reviews	rated_reviews	unrated_reviews	reviewing_users	reviewed_titles	duplicate_pairs	orphan_reviews	invalid_ratings	invalid_status_type	rating_points	aggregate_mismatches
+250000	159723	90277	2500	1000	0	0	0	0	880414	0
+
+=== Library activity view ===
+view_rows	entries	ratings
+7500	250000	159723
+user_id	username	media_type	entries	finished_entries	in_progress_entries	planned_entries	rating_count	average_rating	last_logged_at
+1	ece_fixture_0	Movie	34	20	3	11	17	5.71	2026-11-09 00:00:00
+1	ece_fixture_0	TV_Show	33	19	6	8	22	5.86	2026-11-22 00:00:00
+1	ece_fixture_0	Book	33	21	6	6	21	5.86	2026-11-17 00:00:00
+
+=== before 08_recent_reviewers run 1 ===
+EXPLAIN
+-> Limit: 8 row(s)  (actual time=62.1..62.1 rows=8 loops=1)
+    -> Sort: activity_rank, activity.username  (actual time=62.1..62.1 rows=8 loops=1)
+        -> Table scan on <temporary>  (cost=2.5..2.5 rows=0) (actual time=62..62 rows=210 loops=1)
+            -> Temporary table  (cost=0..0 rows=0) (actual time=62..62 rows=210 loops=1)
+                -> Window aggregate: dense_rank() OVER (ORDER BY activity.rated_completions desc,activity.formats desc )   (actual time=61.9..62 rows=210 loops=1)
+                    -> Sort: activity.rated_completions DESC, activity.formats DESC  (cost=2.6..2.6 rows=0) (actual time=61.9..61.9 rows=210 loops=1)
+                        -> Table scan on activity  (cost=2.5..2.5 rows=0) (actual time=61.9..61.9 rows=210 loops=1)
+                            -> Materialize CTE activity  (cost=0..0 rows=0) (actual time=61.9..61.9 rows=210 loops=1)
+                                -> Filter: (count(0) >= 2)  (actual time=61.4..61.8 rows=210 loops=1)
+                                    -> Group aggregate: count(0), avg(review.rating), count(0), count(distinct media.media_type)  (actual time=61.4..61.8 rows=950 loops=1)
+                                        -> Sort: u.user_id, u.username  (actual time=61.4..61.5 rows=1196 loops=1)
+                                            -> Stream results  (cost=29510 rows=6225) (actual time=0.518..61.1 rows=1196 loops=1)
+                                                -> Nested loop inner join  (cost=29510 rows=6225) (actual time=0.514..60.8 rows=1196 loops=1)
+                                                    -> Nested loop inner join  (cost=27332 rows=6225) (actual time=0.51..59.9 rows=1196 loops=1)
+                                                        -> Filter: ((r.`status` = 'Finished') and (r.rating is not null) and (r.created_at >= TIMESTAMP'2026-11-15 00:00:00') and (r.created_at < TIMESTAMP'2026-11-22 00:00:00'))  (cost=25153 rows=6225) (actual time=0.503..58.8 rows=1196 loops=1)
+                                                            -> Table scan on r  (cost=25153 rows=249042) (actual time=0.497..41.8 rows=250000 loops=1)
+                                                        -> Single-row index lookup on m using PRIMARY (media_id=r.media_id)  (cost=0.25 rows=1) (actual time=821e-6..839e-6 rows=1 loops=1196)
+                                                    -> Single-row index lookup on u using PRIMARY (user_id=r.user_id)  (cost=0.25 rows=1) (actual time=617e-6..636e-6 rows=1 loops=1196)
+
+
+=== before 08_recent_reviewers run 2 ===
+EXPLAIN
+-> Limit: 8 row(s)  (actual time=63.5..63.5 rows=8 loops=1)
+    -> Sort: activity_rank, activity.username  (actual time=63.5..63.5 rows=8 loops=1)
+        -> Table scan on <temporary>  (cost=2.5..2.5 rows=0) (actual time=63.5..63.5 rows=210 loops=1)
+            -> Temporary table  (cost=0..0 rows=0) (actual time=63.5..63.5 rows=210 loops=1)
+                -> Window aggregate: dense_rank() OVER (ORDER BY activity.rated_completions desc,activity.formats desc )   (actual time=63.4..63.4 rows=210 loops=1)
+                    -> Sort: activity.rated_completions DESC, activity.formats DESC  (cost=2.6..2.6 rows=0) (actual time=63.4..63.4 rows=210 loops=1)
+                        -> Table scan on activity  (cost=2.5..2.5 rows=0) (actual time=63.3..63.4 rows=210 loops=1)
+                            -> Materialize CTE activity  (cost=0..0 rows=0) (actual time=63.3..63.3 rows=210 loops=1)
+                                -> Filter: (count(0) >= 2)  (actual time=62.9..63.3 rows=210 loops=1)
+                                    -> Group aggregate: count(0), avg(review.rating), count(0), count(distinct media.media_type)  (actual time=62.9..63.2 rows=950 loops=1)
+                                        -> Sort: u.user_id, u.username  (actual time=62.9..62.9 rows=1196 loops=1)
+                                            -> Stream results  (cost=29510 rows=6225) (actual time=0.776..62.7 rows=1196 loops=1)
+                                                -> Nested loop inner join  (cost=29510 rows=6225) (actual time=0.772..62.4 rows=1196 loops=1)
+                                                    -> Nested loop inner join  (cost=27332 rows=6225) (actual time=0.764..61.4 rows=1196 loops=1)
+                                                        -> Filter: ((r.`status` = 'Finished') and (r.rating is not null) and (r.created_at >= TIMESTAMP'2026-11-15 00:00:00') and (r.created_at < TIMESTAMP'2026-11-22 00:00:00'))  (cost=25153 rows=6225) (actual time=0.751..60.3 rows=1196 loops=1)
+                                                            -> Table scan on r  (cost=25153 rows=249042) (actual time=0.743..43.8 rows=250000 loops=1)
+                                                        -> Single-row index lookup on m using PRIMARY (media_id=r.media_id)  (cost=0.25 rows=1) (actual time=839e-6..857e-6 rows=1 loops=1196)
+                                                    -> Single-row index lookup on u using PRIMARY (user_id=r.user_id)  (cost=0.25 rows=1) (actual time=635e-6..652e-6 rows=1 loops=1196)
+
+
+=== before 08_recent_reviewers run 3 ===
+EXPLAIN
+-> Limit: 8 row(s)  (actual time=59.5..59.5 rows=8 loops=1)
+    -> Sort: activity_rank, activity.username  (actual time=59.5..59.5 rows=8 loops=1)
+        -> Table scan on <temporary>  (cost=2.5..2.5 rows=0) (actual time=59.4..59.4 rows=210 loops=1)
+            -> Temporary table  (cost=0..0 rows=0) (actual time=59.4..59.4 rows=210 loops=1)
+                -> Window aggregate: dense_rank() OVER (ORDER BY activity.rated_completions desc,activity.formats desc )   (actual time=59.3..59.4 rows=210 loops=1)
+                    -> Sort: activity.rated_completions DESC, activity.formats DESC  (cost=2.6..2.6 rows=0) (actual time=59.3..59.4 rows=210 loops=1)
+                        -> Table scan on activity  (cost=2.5..2.5 rows=0) (actual time=59.3..59.3 rows=210 loops=1)
+                            -> Materialize CTE activity  (cost=0..0 rows=0) (actual time=59.3..59.3 rows=210 loops=1)
+                                -> Filter: (count(0) >= 2)  (actual time=58.9..59.2 rows=210 loops=1)
+                                    -> Group aggregate: count(0), avg(review.rating), count(0), count(distinct media.media_type)  (actual time=58.9..59.2 rows=950 loops=1)
+                                        -> Sort: u.user_id, u.username  (actual time=58.8..58.9 rows=1196 loops=1)
+                                            -> Stream results  (cost=29510 rows=6225) (actual time=0.671..58.5 rows=1196 loops=1)
+                                                -> Nested loop inner join  (cost=29510 rows=6225) (actual time=0.667..58.2 rows=1196 loops=1)
+                                                    -> Nested loop inner join  (cost=27332 rows=6225) (actual time=0.662..57.4 rows=1196 loops=1)
+                                                        -> Filter: ((r.`status` = 'Finished') and (r.rating is not null) and (r.created_at >= TIMESTAMP'2026-11-15 00:00:00') and (r.created_at < TIMESTAMP'2026-11-22 00:00:00'))  (cost=25153 rows=6225) (actual time=0.654..56.3 rows=1196 loops=1)
+                                                            -> Table scan on r  (cost=25153 rows=249042) (actual time=0.649..39.7 rows=250000 loops=1)
+                                                        -> Single-row index lookup on m using PRIMARY (media_id=r.media_id)  (cost=0.25 rows=1) (actual time=784e-6..802e-6 rows=1 loops=1196)
+                                                    -> Single-row index lookup on u using PRIMARY (user_id=r.user_id)  (cost=0.25 rows=1) (actual time=568e-6..586e-6 rows=1 loops=1196)
+
+
+=== before 09_book_completion_cohorts run 1 ===
+EXPLAIN
+-> Filter: (count(distinct app_user.user_id) >= 30)  (actual time=481..495 rows=4 loops=1)
+    -> Group aggregate: count(distinct app_user.user_id), count(0), sum(tmp_field), count(distinct app_user.user_id), count(0), sum(tmp_field)  (actual time=481..495 rows=4 loops=1)
+        -> Sort: registration_year, registration_quarter  (actual time=476..479 rows=83251 loops=1)
+            -> Stream results  (cost=498e+6 rows=2.49e+9) (actual time=183..453 rows=83251 loops=1)
+                -> Nested loop inner join  (cost=498e+6 rows=2.49e+9) (actual time=183..431 rows=83251 loops=1)
+                    -> Nested loop inner join  (cost=249e+6 rows=2.49e+9) (actual time=183..378 rows=83251 loops=1)
+                        -> Nested loop inner join  (cost=28617 rows=81471) (actual time=0.319..161 rows=83251 loops=1)
+                            -> Filter: (m.media_type = 'Book')  (cost=102 rows=334) (actual time=0.106..0.481 rows=334 loops=1)
+                                -> Table scan on m  (cost=102 rows=1003) (actual time=0.102..0.382 rows=1003 loops=1)
+                            -> Index lookup on r using fk_review_media (media_id=m.media_id)  (cost=61 rows=244) (actual time=0.124..0.471 rows=249 loops=334)
+                        -> Single-row index lookup on <subquery2> using <auto_distinct_key> (user_id=r.user_id)  (cost=45930..45930 rows=1) (actual time=0.00244..0.0025 rows=1 loops=83251)
+                            -> Materialize with deduplication  (cost=45930..45930 rows=30552) (actual time=182..182 rows=2500 loops=1)
+                                -> Nested loop inner join  (cost=42874 rows=30552) (actual time=0.252..172 rows=100037 loops=1)
+                                    -> Filter: (title.media_type in ('Movie','TV_Show'))  (cost=102 rows=502) (actual time=0.0885..0.494 rows=669 loops=1)
+                                        -> Table scan on title  (cost=102 rows=1003) (actual time=0.0872..0.338 rows=1003 loops=1)
+                                    -> Filter: (screen.`status` = 'Finished')  (cost=60.9 rows=60.9) (actual time=0.0833..0.25 rows=150 loops=669)
+                                        -> Index lookup on screen using fk_review_media (media_id=title.media_id)  (cost=60.9 rows=244) (actual time=0.083..0.234 rows=249 loops=669)
+                    -> Single-row index lookup on u using PRIMARY (user_id=r.user_id)  (cost=0.0625 rows=1) (actual time=526e-6..544e-6 rows=1 loops=83251)
+
+
+=== before 09_book_completion_cohorts run 2 ===
+EXPLAIN
+-> Filter: (count(distinct app_user.user_id) >= 30)  (actual time=353..367 rows=4 loops=1)
+    -> Group aggregate: count(distinct app_user.user_id), count(0), sum(tmp_field), count(distinct app_user.user_id), count(0), sum(tmp_field)  (actual time=353..367 rows=4 loops=1)
+        -> Sort: registration_year, registration_quarter  (actual time=349..351 rows=83251 loops=1)
+            -> Stream results  (cost=498e+6 rows=2.49e+9) (actual time=144..327 rows=83251 loops=1)
+                -> Nested loop inner join  (cost=498e+6 rows=2.49e+9) (actual time=144..306 rows=83251 loops=1)
+                    -> Nested loop inner join  (cost=249e+6 rows=2.49e+9) (actual time=144..255 rows=83251 loops=1)
+                        -> Nested loop inner join  (cost=28617 rows=81471) (actual time=0.241..79.4 rows=83251 loops=1)
+                            -> Filter: (m.media_type = 'Book')  (cost=102 rows=334) (actual time=0.0405..0.352 rows=334 loops=1)
+                                -> Table scan on m  (cost=102 rows=1003) (actual time=0.0372..0.267 rows=1003 loops=1)
+                            -> Index lookup on r using fk_review_media (media_id=m.media_id)  (cost=61 rows=244) (actual time=0.0952..0.227 rows=249 loops=334)
+                        -> Single-row index lookup on <subquery2> using <auto_distinct_key> (user_id=r.user_id)  (cost=45930..45930 rows=1) (actual time=0.00196..0.00201 rows=1 loops=83251)
+                            -> Materialize with deduplication  (cost=45930..45930 rows=30552) (actual time=143..143 rows=2500 loops=1)
+                                -> Nested loop inner join  (cost=42874 rows=30552) (actual time=0.183..133 rows=100037 loops=1)
+                                    -> Filter: (title.media_type in ('Movie','TV_Show'))  (cost=102 rows=502) (actual time=0.02..0.359 rows=669 loops=1)
+                                        -> Table scan on title  (cost=102 rows=1003) (actual time=0.019..0.224 rows=1003 loops=1)
+                                    -> Filter: (screen.`status` = 'Finished')  (cost=60.9 rows=60.9) (actual time=0.0737..0.192 rows=150 loops=669)
+                                        -> Index lookup on screen using fk_review_media (media_id=title.media_id)  (cost=60.9 rows=244) (actual time=0.0734..0.177 rows=249 loops=669)
+                    -> Single-row index lookup on u using PRIMARY (user_id=r.user_id)  (cost=0.0625 rows=1) (actual time=494e-6..512e-6 rows=1 loops=83251)
+
+
+=== before 09_book_completion_cohorts run 3 ===
+EXPLAIN
+-> Filter: (count(distinct app_user.user_id) >= 30)  (actual time=511..529 rows=4 loops=1)
+    -> Group aggregate: count(distinct app_user.user_id), count(0), sum(tmp_field), count(distinct app_user.user_id), count(0), sum(tmp_field)  (actual time=511..529 rows=4 loops=1)
+        -> Sort: registration_year, registration_quarter  (actual time=506..509 rows=83251 loops=1)
+            -> Stream results  (cost=498e+6 rows=2.49e+9) (actual time=149..482 rows=83251 loops=1)
+                -> Nested loop inner join  (cost=498e+6 rows=2.49e+9) (actual time=149..459 rows=83251 loops=1)
+                    -> Nested loop inner join  (cost=249e+6 rows=2.49e+9) (actual time=149..398 rows=83251 loops=1)
+                        -> Nested loop inner join  (cost=28617 rows=81471) (actual time=0.17..210 rows=83251 loops=1)
+                            -> Filter: (m.media_type = 'Book')  (cost=102 rows=334) (actual time=0.0287..0.529 rows=334 loops=1)
+                                -> Table scan on m  (cost=102 rows=1003) (actual time=0.0264..0.405 rows=1003 loops=1)
+                            -> Index lookup on r using fk_review_media (media_id=m.media_id)  (cost=61 rows=244) (actual time=0.126..0.618 rows=249 loops=334)
+                        -> Single-row index lookup on <subquery2> using <auto_distinct_key> (user_id=r.user_id)  (cost=45930..45930 rows=1) (actual time=0.00209..0.00214 rows=1 loops=83251)
+                            -> Materialize with deduplication  (cost=45930..45930 rows=30552) (actual time=149..149 rows=2500 loops=1)
+                                -> Nested loop inner join  (cost=42874 rows=30552) (actual time=0.139..138 rows=100037 loops=1)
+                                    -> Filter: (title.media_type in ('Movie','TV_Show'))  (cost=102 rows=502) (actual time=0.0282..0.39 rows=669 loops=1)
+                                        -> Table scan on title  (cost=102 rows=1003) (actual time=0.0277..0.256 rows=1003 loops=1)
+                                    -> Filter: (screen.`status` = 'Finished')  (cost=60.9 rows=60.9) (actual time=0.0772..0.2 rows=150 loops=669)
+                                        -> Index lookup on screen using fk_review_media (media_id=title.media_id)  (cost=60.9 rows=244) (actual time=0.0769..0.185 rows=249 loops=669)
+                    -> Single-row index lookup on u using PRIMARY (user_id=r.user_id)  (cost=0.0625 rows=1) (actual time=613e-6..633e-6 rows=1 loops=83251)
+
+
+=== before 10_weekly_rating_trends run 1 ===
+EXPLAIN
+-> Sort: weekly.media_type, weekly.week_start  (actual time=58.5..58.5 rows=15 loops=1)
+    -> Table scan on <temporary>  (cost=2.5..2.5 rows=0) (actual time=58.5..58.5 rows=15 loops=1)
+        -> Temporary table  (cost=0..0 rows=0) (actual time=58.5..58.5 rows=15 loops=1)
+            -> Window aggregate with buffering: lag(```(weekly.points / weekly.votes)```) OVER (PARTITION BY weekly.media_type ORDER BY weekly.week_start )   (actual time=58.4..58.5 rows=15 loops=1)
+                -> Table scan on <temporary>  (cost=2.5..2.5 rows=0) (actual time=58.4..58.4 rows=15 loops=1)
+                    -> Temporary table  (cost=0..0 rows=0) (actual time=58.4..58.4 rows=15 loops=1)
+                        -> Window aggregate with buffering: sum(weekly.points) OVER trailing_weeks, sum(weekly.votes) OVER trailing_weeks  (actual time=58.4..58.4 rows=15 loops=1)
+                            -> Sort: weekly.media_type, weekly.week_start  (cost=2.6..2.6 rows=0) (actual time=58.4..58.4 rows=15 loops=1)
+                                -> Table scan on weekly  (cost=2.5..2.5 rows=0) (actual time=58.4..58.4 rows=15 loops=1)
+                                    -> Materialize CTE weekly  (cost=0..0 rows=0) (actual time=58.4..58.4 rows=15 loops=1)
+                                        -> Table scan on <temporary>  (actual time=58.4..58.4 rows=15 loops=1)
+                                            -> Aggregate using temporary table  (actual time=58.4..58.4 rows=15 loops=1)
+                                                -> Nested loop inner join  (cost=27332 rows=6225) (actual time=0.312..55.5 rows=6047 loops=1)
+                                                    -> Filter: ((r.`status` = 'Finished') and (r.rating is not null) and (r.created_at >= TIMESTAMP'2026-10-26 00:00:00') and (r.created_at < TIMESTAMP'2026-11-30 00:00:00'))  (cost=25153 rows=6225) (actual time=0.305..51.8 rows=6047 loops=1)
+                                                        -> Table scan on r  (cost=25153 rows=249042) (actual time=0.3..35 rows=250000 loops=1)
+                                                    -> Single-row index lookup on m using PRIMARY (media_id=r.media_id)  (cost=0.25 rows=1) (actual time=484e-6..502e-6 rows=1 loops=6047)
+
+
+=== before 10_weekly_rating_trends run 2 ===
+EXPLAIN
+-> Sort: weekly.media_type, weekly.week_start  (actual time=58.7..58.7 rows=15 loops=1)
+    -> Table scan on <temporary>  (cost=2.5..2.5 rows=0) (actual time=58.7..58.7 rows=15 loops=1)
+        -> Temporary table  (cost=0..0 rows=0) (actual time=58.7..58.7 rows=15 loops=1)
+            -> Window aggregate with buffering: lag(```(weekly.points / weekly.votes)```) OVER (PARTITION BY weekly.media_type ORDER BY weekly.week_start )   (actual time=58.7..58.7 rows=15 loops=1)
+                -> Table scan on <temporary>  (cost=2.5..2.5 rows=0) (actual time=58.7..58.7 rows=15 loops=1)
+                    -> Temporary table  (cost=0..0 rows=0) (actual time=58.7..58.7 rows=15 loops=1)
+                        -> Window aggregate with buffering: sum(weekly.points) OVER trailing_weeks, sum(weekly.votes) OVER trailing_weeks  (actual time=58.7..58.7 rows=15 loops=1)
+                            -> Sort: weekly.media_type, weekly.week_start  (cost=2.6..2.6 rows=0) (actual time=58.6..58.6 rows=15 loops=1)
+                                -> Table scan on weekly  (cost=2.5..2.5 rows=0) (actual time=58.6..58.6 rows=15 loops=1)
+                                    -> Materialize CTE weekly  (cost=0..0 rows=0) (actual time=58.6..58.6 rows=15 loops=1)
+                                        -> Table scan on <temporary>  (actual time=58.6..58.6 rows=15 loops=1)
+                                            -> Aggregate using temporary table  (actual time=58.6..58.6 rows=15 loops=1)
+                                                -> Nested loop inner join  (cost=27332 rows=6225) (actual time=0.411..55.8 rows=6047 loops=1)
+                                                    -> Filter: ((r.`status` = 'Finished') and (r.rating is not null) and (r.created_at >= TIMESTAMP'2026-10-26 00:00:00') and (r.created_at < TIMESTAMP'2026-11-30 00:00:00'))  (cost=25153 rows=6225) (actual time=0.405..52.3 rows=6047 loops=1)
+                                                        -> Table scan on r  (cost=25153 rows=249042) (actual time=0.4..35.4 rows=250000 loops=1)
+                                                    -> Single-row index lookup on m using PRIMARY (media_id=r.media_id)  (cost=0.25 rows=1) (actual time=474e-6..492e-6 rows=1 loops=6047)
+
+
+=== before 10_weekly_rating_trends run 3 ===
+EXPLAIN
+-> Sort: weekly.media_type, weekly.week_start  (actual time=58.9..58.9 rows=15 loops=1)
+    -> Table scan on <temporary>  (cost=2.5..2.5 rows=0) (actual time=58.9..58.9 rows=15 loops=1)
+        -> Temporary table  (cost=0..0 rows=0) (actual time=58.9..58.9 rows=15 loops=1)
+            -> Window aggregate with buffering: lag(```(weekly.points / weekly.votes)```) OVER (PARTITION BY weekly.media_type ORDER BY weekly.week_start )   (actual time=58.9..58.9 rows=15 loops=1)
+                -> Table scan on <temporary>  (cost=2.5..2.5 rows=0) (actual time=58.9..58.9 rows=15 loops=1)
+                    -> Temporary table  (cost=0..0 rows=0) (actual time=58.9..58.9 rows=15 loops=1)
+                        -> Window aggregate with buffering: sum(weekly.points) OVER trailing_weeks, sum(weekly.votes) OVER trailing_weeks  (actual time=58.9..58.9 rows=15 loops=1)
+                            -> Sort: weekly.media_type, weekly.week_start  (cost=2.6..2.6 rows=0) (actual time=58.8..58.8 rows=15 loops=1)
+                                -> Table scan on weekly  (cost=2.5..2.5 rows=0) (actual time=58.8..58.8 rows=15 loops=1)
+                                    -> Materialize CTE weekly  (cost=0..0 rows=0) (actual time=58.8..58.8 rows=15 loops=1)
+                                        -> Table scan on <temporary>  (actual time=58.8..58.8 rows=15 loops=1)
+                                            -> Aggregate using temporary table  (actual time=58.8..58.8 rows=15 loops=1)
+                                                -> Nested loop inner join  (cost=27332 rows=6225) (actual time=0.536..55.9 rows=6047 loops=1)
+                                                    -> Filter: ((r.`status` = 'Finished') and (r.rating is not null) and (r.created_at >= TIMESTAMP'2026-10-26 00:00:00') and (r.created_at < TIMESTAMP'2026-11-30 00:00:00'))  (cost=25153 rows=6225) (actual time=0.53..52.3 rows=6047 loops=1)
+                                                        -> Table scan on r  (cost=25153 rows=249042) (actual time=0.526..35.4 rows=250000 loops=1)
+                                                    -> Single-row index lookup on m using PRIMARY (media_id=r.media_id)  (cost=0.25 rows=1) (actual time=485e-6..503e-6 rows=1 loops=6047)
+
+
+=== after 08_recent_reviewers run 1 ===
+EXPLAIN
+-> Limit: 8 row(s)  (actual time=3.4..3.4 rows=8 loops=1)
+    -> Sort: activity_rank, activity.username  (actual time=3.4..3.4 rows=8 loops=1)
+        -> Table scan on <temporary>  (cost=2.5..2.5 rows=0) (actual time=3.35..3.37 rows=210 loops=1)
+            -> Temporary table  (cost=0..0 rows=0) (actual time=3.35..3.35 rows=210 loops=1)
+                -> Window aggregate: dense_rank() OVER (ORDER BY activity.rated_completions desc,activity.formats desc )   (actual time=3.29..3.33 rows=210 loops=1)
+                    -> Sort: activity.rated_completions DESC, activity.formats DESC  (cost=2.6..2.6 rows=0) (actual time=3.29..3.29 rows=210 loops=1)
+                        -> Table scan on activity  (cost=2.5..2.5 rows=0) (actual time=3.25..3.27 rows=210 loops=1)
+                            -> Materialize CTE activity  (cost=0..0 rows=0) (actual time=3.25..3.25 rows=210 loops=1)
+                                -> Filter: (count(0) >= 2)  (actual time=2.72..3.16 rows=210 loops=1)
+                                    -> Group aggregate: count(0), avg(review.rating), count(0), count(distinct media.media_type)  (actual time=2.72..3.13 rows=950 loops=1)
+                                        -> Sort: u.user_id, u.username  (actual time=2.72..2.76 rows=1196 loops=1)
+                                            -> Stream results  (cost=1281 rows=1381) (actual time=0.0855..2.45 rows=1196 loops=1)
+                                                -> Nested loop inner join  (cost=1281 rows=1381) (actual time=0.0825..2.14 rows=1196 loops=1)
+                                                    -> Nested loop inner join  (cost=798 rows=1381) (actual time=0.0765..1.28 rows=1196 loops=1)
+                                                        -> Filter: ((r.`status` = 'Finished') and (r.rating is not null) and (r.created_at >= TIMESTAMP'2026-11-15 00:00:00') and (r.created_at < TIMESTAMP'2026-11-22 00:00:00'))  (cost=314 rows=1381) (actual time=0.0563..0.538 rows=1196 loops=1)
+                                                            -> Covering index range scan on r using idx_review_status_date_media_user_rating over (status = 'Finished' AND '2026-11-15 00:00:00' <= created_at < '2026-11-22 00:00:00')  (cost=314 rows=1535) (actual time=0.0538..0.309 rows=1535 loops=1)
+                                                        -> Single-row index lookup on m using PRIMARY (media_id=r.media_id)  (cost=0.25 rows=1) (actual time=497e-6..516e-6 rows=1 loops=1196)
+                                                    -> Single-row index lookup on u using PRIMARY (user_id=r.user_id)  (cost=0.25 rows=1) (actual time=587e-6..607e-6 rows=1 loops=1196)
+
+
+=== after 08_recent_reviewers run 2 ===
+EXPLAIN
+-> Limit: 8 row(s)  (actual time=3.48..3.48 rows=8 loops=1)
+    -> Sort: activity_rank, activity.username  (actual time=3.48..3.48 rows=8 loops=1)
+        -> Table scan on <temporary>  (cost=2.5..2.5 rows=0) (actual time=3.43..3.44 rows=210 loops=1)
+            -> Temporary table  (cost=0..0 rows=0) (actual time=3.43..3.43 rows=210 loops=1)
+                -> Window aggregate: dense_rank() OVER (ORDER BY activity.rated_completions desc,activity.formats desc )   (actual time=3.36..3.4 rows=210 loops=1)
+                    -> Sort: activity.rated_completions DESC, activity.formats DESC  (cost=2.6..2.6 rows=0) (actual time=3.36..3.37 rows=210 loops=1)
+                        -> Table scan on activity  (cost=2.5..2.5 rows=0) (actual time=3.33..3.34 rows=210 loops=1)
+                            -> Materialize CTE activity  (cost=0..0 rows=0) (actual time=3.33..3.33 rows=210 loops=1)
+                                -> Filter: (count(0) >= 2)  (actual time=2.9..3.26 rows=210 loops=1)
+                                    -> Group aggregate: count(0), avg(review.rating), count(0), count(distinct media.media_type)  (actual time=2.9..3.23 rows=950 loops=1)
+                                        -> Sort: u.user_id, u.username  (actual time=2.89..2.93 rows=1196 loops=1)
+                                            -> Stream results  (cost=1281 rows=1381) (actual time=0.0732..2.63 rows=1196 loops=1)
+                                                -> Nested loop inner join  (cost=1281 rows=1381) (actual time=0.0699..2.34 rows=1196 loops=1)
+                                                    -> Nested loop inner join  (cost=798 rows=1381) (actual time=0.0649..1.32 rows=1196 loops=1)
+                                                        -> Filter: ((r.`status` = 'Finished') and (r.rating is not null) and (r.created_at >= TIMESTAMP'2026-11-15 00:00:00') and (r.created_at < TIMESTAMP'2026-11-22 00:00:00'))  (cost=314 rows=1381) (actual time=0.0583..0.538 rows=1196 loops=1)
+                                                            -> Covering index range scan on r using idx_review_status_date_media_user_rating over (status = 'Finished' AND '2026-11-15 00:00:00' <= created_at < '2026-11-22 00:00:00')  (cost=314 rows=1535) (actual time=0.0559..0.311 rows=1535 loops=1)
+                                                        -> Single-row index lookup on m using PRIMARY (media_id=r.media_id)  (cost=0.25 rows=1) (actual time=531e-6..551e-6 rows=1 loops=1196)
+                                                    -> Single-row index lookup on u using PRIMARY (user_id=r.user_id)  (cost=0.25 rows=1) (actual time=711e-6..731e-6 rows=1 loops=1196)
+
+
+=== after 08_recent_reviewers run 3 ===
+EXPLAIN
+-> Limit: 8 row(s)  (actual time=3.09..3.09 rows=8 loops=1)
+    -> Sort: activity_rank, activity.username  (actual time=3.09..3.09 rows=8 loops=1)
+        -> Table scan on <temporary>  (cost=2.5..2.5 rows=0) (actual time=3.05..3.06 rows=210 loops=1)
+            -> Temporary table  (cost=0..0 rows=0) (actual time=3.05..3.05 rows=210 loops=1)
+                -> Window aggregate: dense_rank() OVER (ORDER BY activity.rated_completions desc,activity.formats desc )   (actual time=2.99..3.02 rows=210 loops=1)
+                    -> Sort: activity.rated_completions DESC, activity.formats DESC  (cost=2.6..2.6 rows=0) (actual time=2.99..2.99 rows=210 loops=1)
+                        -> Table scan on activity  (cost=2.5..2.5 rows=0) (actual time=2.95..2.96 rows=210 loops=1)
+                            -> Materialize CTE activity  (cost=0..0 rows=0) (actual time=2.95..2.95 rows=210 loops=1)
+                                -> Filter: (count(0) >= 2)  (actual time=2.52..2.88 rows=210 loops=1)
+                                    -> Group aggregate: count(0), avg(review.rating), count(0), count(distinct media.media_type)  (actual time=2.52..2.85 rows=950 loops=1)
+                                        -> Sort: u.user_id, u.username  (actual time=2.51..2.55 rows=1196 loops=1)
+                                            -> Stream results  (cost=1281 rows=1381) (actual time=0.0714..2.27 rows=1196 loops=1)
+                                                -> Nested loop inner join  (cost=1281 rows=1381) (actual time=0.0683..1.98 rows=1196 loops=1)
+                                                    -> Nested loop inner join  (cost=798 rows=1381) (actual time=0.0639..1.2 rows=1196 loops=1)
+                                                        -> Filter: ((r.`status` = 'Finished') and (r.rating is not null) and (r.created_at >= TIMESTAMP'2026-11-15 00:00:00') and (r.created_at < TIMESTAMP'2026-11-22 00:00:00'))  (cost=314 rows=1381) (actual time=0.0582..0.522 rows=1196 loops=1)
+                                                            -> Covering index range scan on r using idx_review_status_date_media_user_rating over (status = 'Finished' AND '2026-11-15 00:00:00' <= created_at < '2026-11-22 00:00:00')  (cost=314 rows=1535) (actual time=0.0559..0.313 rows=1535 loops=1)
+                                                        -> Single-row index lookup on m using PRIMARY (media_id=r.media_id)  (cost=0.25 rows=1) (actual time=450e-6..468e-6 rows=1 loops=1196)
+                                                    -> Single-row index lookup on u using PRIMARY (user_id=r.user_id)  (cost=0.25 rows=1) (actual time=535e-6..553e-6 rows=1 loops=1196)
+
+
+=== after 09_book_completion_cohorts run 1 ===
+EXPLAIN
+-> Filter: (count(distinct app_user.user_id) >= 30)  (actual time=244..258 rows=4 loops=1)
+    -> Group aggregate: count(distinct app_user.user_id), count(0), sum(tmp_field), count(distinct app_user.user_id), count(0), sum(tmp_field)  (actual time=244..258 rows=4 loops=1)
+        -> Sort: registration_year, registration_quarter  (actual time=240..242 rows=83251 loops=1)
+            -> Stream results  (cost=154106 rows=124) (actual time=128..219 rows=83251 loops=1)
+                -> Nested loop inner join  (cost=154106 rows=124) (actual time=128..200 rows=83251 loops=1)
+                    -> Inner hash join (m.media_id = r.media_id)  (cost=138491 rows=124) (actual time=128..152 rows=83251 loops=1)
+                        -> Filter: (m.media_type = 'Book')  (cost=0.706 rows=1) (actual time=0.0763..0.254 rows=334 loops=1)
+                            -> Table scan on m  (cost=0.706 rows=1003) (actual time=0.0737..0.205 rows=1003 loops=1)
+                        -> Hash
+                            -> Nested loop inner join  (cost=125939 rows=124824) (actual time=0.274..100 rows=250000 loops=1)
+                                -> Nested loop semijoin with duplicate removal on idx_review_user_status_media  (cost=32469 rows=1257) (actual time=0.262..50.4 rows=2500 loops=1)
+                                    -> Filter: (screen.`status` = 'Finished')  (cost=1012 rows=2514) (actual time=0.256..44.5 rows=149775 loops=1)
+                                        -> Covering index scan on screen using idx_review_user_status_media  (cost=1012 rows=249647) (actual time=0.255..30.2 rows=250000 loops=1)
+                                    -> Filter: (title.media_type in ('Movie','TV_Show'))  (cost=0.25 rows=0.5) (actual time=730e-6..730e-6 rows=0.738 loops=3389)
+                                        -> Single-row index lookup on title using PRIMARY (media_id=screen.media_id)  (cost=0.25 rows=1) (actual time=555e-6..560e-6 rows=1 loops=3389)
+                                -> Covering index lookup on r using idx_review_user_status_media (user_id=screen.user_id)  (cost=80997 rows=99.3) (actual time=0.00849..0.0156 rows=100 loops=2500)
+                    -> Single-row index lookup on u using PRIMARY (user_id=screen.user_id)  (cost=157 rows=1) (actual time=464e-6..482e-6 rows=1 loops=83251)
+
+
+=== after 09_book_completion_cohorts run 2 ===
+EXPLAIN
+-> Filter: (count(distinct app_user.user_id) >= 30)  (actual time=252..266 rows=4 loops=1)
+    -> Group aggregate: count(distinct app_user.user_id), count(0), sum(tmp_field), count(distinct app_user.user_id), count(0), sum(tmp_field)  (actual time=252..266 rows=4 loops=1)
+        -> Sort: registration_year, registration_quarter  (actual time=246..249 rows=83251 loops=1)
+            -> Stream results  (cost=154106 rows=124) (actual time=128..225 rows=83251 loops=1)
+                -> Nested loop inner join  (cost=154106 rows=124) (actual time=128..206 rows=83251 loops=1)
+                    -> Inner hash join (m.media_id = r.media_id)  (cost=138491 rows=124) (actual time=128..157 rows=83251 loops=1)
+                        -> Filter: (m.media_type = 'Book')  (cost=0.706 rows=1) (actual time=0.0479..0.214 rows=334 loops=1)
+                            -> Table scan on m  (cost=0.706 rows=1003) (actual time=0.0446..0.161 rows=1003 loops=1)
+                        -> Hash
+                            -> Nested loop inner join  (cost=125939 rows=124824) (actual time=0.278..101 rows=250000 loops=1)
+                                -> Nested loop semijoin with duplicate removal on idx_review_user_status_media  (cost=32469 rows=1257) (actual time=0.267..50.4 rows=2500 loops=1)
+                                    -> Filter: (screen.`status` = 'Finished')  (cost=1012 rows=2514) (actual time=0.261..44.4 rows=149775 loops=1)
+                                        -> Covering index scan on screen using idx_review_user_status_media  (cost=1012 rows=249647) (actual time=0.26..30.1 rows=250000 loops=1)
+                                    -> Filter: (title.media_type in ('Movie','TV_Show'))  (cost=0.25 rows=0.5) (actual time=737e-6..737e-6 rows=0.738 loops=3389)
+                                        -> Single-row index lookup on title using PRIMARY (media_id=screen.media_id)  (cost=0.25 rows=1) (actual time=562e-6..567e-6 rows=1 loops=3389)
+                                -> Covering index lookup on r using idx_review_user_status_media (user_id=screen.user_id)  (cost=80997 rows=99.3) (actual time=0.00858..0.016 rows=100 loops=2500)
+                    -> Single-row index lookup on u using PRIMARY (user_id=screen.user_id)  (cost=157 rows=1) (actual time=478e-6..496e-6 rows=1 loops=83251)
+
+
+=== after 09_book_completion_cohorts run 3 ===
+EXPLAIN
+-> Filter: (count(distinct app_user.user_id) >= 30)  (actual time=253..267 rows=4 loops=1)
+    -> Group aggregate: count(distinct app_user.user_id), count(0), sum(tmp_field), count(distinct app_user.user_id), count(0), sum(tmp_field)  (actual time=253..267 rows=4 loops=1)
+        -> Sort: registration_year, registration_quarter  (actual time=248..250 rows=83251 loops=1)
+            -> Stream results  (cost=154106 rows=124) (actual time=133..225 rows=83251 loops=1)
+                -> Nested loop inner join  (cost=154106 rows=124) (actual time=133..206 rows=83251 loops=1)
+                    -> Inner hash join (m.media_id = r.media_id)  (cost=138491 rows=124) (actual time=133..158 rows=83251 loops=1)
+                        -> Filter: (m.media_type = 'Book')  (cost=0.706 rows=1) (actual time=0.0479..0.212 rows=334 loops=1)
+                            -> Table scan on m  (cost=0.706 rows=1003) (actual time=0.0446..0.162 rows=1003 loops=1)
+                        -> Hash
+                            -> Nested loop inner join  (cost=125939 rows=124824) (actual time=0.35..104 rows=250000 loops=1)
+                                -> Nested loop semijoin with duplicate removal on idx_review_user_status_media  (cost=32469 rows=1257) (actual time=0.329..53.5 rows=2500 loops=1)
+                                    -> Filter: (screen.`status` = 'Finished')  (cost=1012 rows=2514) (actual time=0.322..47.5 rows=149775 loops=1)
+                                        -> Covering index scan on screen using idx_review_user_status_media  (cost=1012 rows=249647) (actual time=0.321..33 rows=250000 loops=1)
+                                    -> Filter: (title.media_type in ('Movie','TV_Show'))  (cost=0.25 rows=0.5) (actual time=751e-6..751e-6 rows=0.738 loops=3389)
+                                        -> Single-row index lookup on title using PRIMARY (media_id=screen.media_id)  (cost=0.25 rows=1) (actual time=574e-6..579e-6 rows=1 loops=3389)
+                                -> Covering index lookup on r using idx_review_user_status_media (user_id=screen.user_id)  (cost=80997 rows=99.3) (actual time=0.00862..0.016 rows=100 loops=2500)
+                    -> Single-row index lookup on u using PRIMARY (user_id=screen.user_id)  (cost=157 rows=1) (actual time=468e-6..486e-6 rows=1 loops=83251)
+
+
+=== after 10_weekly_rating_trends run 1 ===
+EXPLAIN
+-> Sort: weekly.media_type, weekly.week_start  (actual time=8.26..8.26 rows=15 loops=1)
+    -> Table scan on <temporary>  (cost=2.5..2.5 rows=0) (actual time=8.25..8.25 rows=15 loops=1)
+        -> Temporary table  (cost=0..0 rows=0) (actual time=8.25..8.25 rows=15 loops=1)
+            -> Window aggregate with buffering: lag(```(weekly.points / weekly.votes)```) OVER (PARTITION BY weekly.media_type ORDER BY weekly.week_start )   (actual time=8.21..8.24 rows=15 loops=1)
+                -> Table scan on <temporary>  (cost=2.5..2.5 rows=0) (actual time=8.2..8.2 rows=15 loops=1)
+                    -> Temporary table  (cost=0..0 rows=0) (actual time=8.2..8.2 rows=15 loops=1)
+                        -> Window aggregate with buffering: sum(weekly.points) OVER trailing_weeks, sum(weekly.votes) OVER trailing_weeks  (actual time=8.17..8.2 rows=15 loops=1)
+                            -> Sort: weekly.media_type, weekly.week_start  (cost=2.6..2.6 rows=0) (actual time=8.16..8.17 rows=15 loops=1)
+                                -> Table scan on weekly  (cost=2.5..2.5 rows=0) (actual time=8.16..8.16 rows=15 loops=1)
+                                    -> Materialize CTE weekly  (cost=0..0 rows=0) (actual time=8.16..8.16 rows=15 loops=1)
+                                        -> Table scan on <temporary>  (actual time=8.15..8.15 rows=15 loops=1)
+                                            -> Aggregate using temporary table  (actual time=8.15..8.15 rows=15 loops=1)
+                                                -> Nested loop inner join  (cost=7250 rows=12573) (actual time=0.152..5.34 rows=6047 loops=1)
+                                                    -> Filter: ((r.`status` = 'Finished') and (r.rating is not null) and (r.created_at >= TIMESTAMP'2026-10-26 00:00:00') and (r.created_at < TIMESTAMP'2026-11-30 00:00:00'))  (cost=2849 rows=12573) (actual time=0.147..2.19 rows=6047 loops=1)
+                                                        -> Covering index range scan on r using idx_review_status_date_media_user_rating over (status = 'Finished' AND '2026-10-26 00:00:00' <= created_at < '2026-11-30 00:00:00')  (cost=2849 rows=13970) (actual time=0.143..1.23 rows=7592 loops=1)
+                                                    -> Single-row index lookup on m using PRIMARY (media_id=r.media_id)  (cost=0.25 rows=1) (actual time=407e-6..425e-6 rows=1 loops=6047)
+
+
+=== after 10_weekly_rating_trends run 2 ===
+EXPLAIN
+-> Sort: weekly.media_type, weekly.week_start  (actual time=8.21..8.22 rows=15 loops=1)
+    -> Table scan on <temporary>  (cost=2.5..2.5 rows=0) (actual time=8.21..8.21 rows=15 loops=1)
+        -> Temporary table  (cost=0..0 rows=0) (actual time=8.21..8.21 rows=15 loops=1)
+            -> Window aggregate with buffering: lag(```(weekly.points / weekly.votes)```) OVER (PARTITION BY weekly.media_type ORDER BY weekly.week_start )   (actual time=8.17..8.2 rows=15 loops=1)
+                -> Table scan on <temporary>  (cost=2.5..2.5 rows=0) (actual time=8.16..8.16 rows=15 loops=1)
+                    -> Temporary table  (cost=0..0 rows=0) (actual time=8.16..8.16 rows=15 loops=1)
+                        -> Window aggregate with buffering: sum(weekly.points) OVER trailing_weeks, sum(weekly.votes) OVER trailing_weeks  (actual time=8.13..8.16 rows=15 loops=1)
+                            -> Sort: weekly.media_type, weekly.week_start  (cost=2.6..2.6 rows=0) (actual time=8.13..8.13 rows=15 loops=1)
+                                -> Table scan on weekly  (cost=2.5..2.5 rows=0) (actual time=8.12..8.12 rows=15 loops=1)
+                                    -> Materialize CTE weekly  (cost=0..0 rows=0) (actual time=8.12..8.12 rows=15 loops=1)
+                                        -> Table scan on <temporary>  (actual time=8.11..8.11 rows=15 loops=1)
+                                            -> Aggregate using temporary table  (actual time=8.11..8.11 rows=15 loops=1)
+                                                -> Nested loop inner join  (cost=7250 rows=12573) (actual time=0.15..5.42 rows=6047 loops=1)
+                                                    -> Filter: ((r.`status` = 'Finished') and (r.rating is not null) and (r.created_at >= TIMESTAMP'2026-10-26 00:00:00') and (r.created_at < TIMESTAMP'2026-11-30 00:00:00'))  (cost=2849 rows=12573) (actual time=0.144..2.19 rows=6047 loops=1)
+                                                        -> Covering index range scan on r using idx_review_status_date_media_user_rating over (status = 'Finished' AND '2026-10-26 00:00:00' <= created_at < '2026-11-30 00:00:00')  (cost=2849 rows=13970) (actual time=0.141..1.19 rows=7592 loops=1)
+                                                    -> Single-row index lookup on m using PRIMARY (media_id=r.media_id)  (cost=0.25 rows=1) (actual time=416e-6..433e-6 rows=1 loops=6047)
+
+
+=== after 10_weekly_rating_trends run 3 ===
+EXPLAIN
+-> Sort: weekly.media_type, weekly.week_start  (actual time=8.64..8.64 rows=15 loops=1)
+    -> Table scan on <temporary>  (cost=2.5..2.5 rows=0) (actual time=8.64..8.64 rows=15 loops=1)
+        -> Temporary table  (cost=0..0 rows=0) (actual time=8.64..8.64 rows=15 loops=1)
+            -> Window aggregate with buffering: lag(```(weekly.points / weekly.votes)```) OVER (PARTITION BY weekly.media_type ORDER BY weekly.week_start )   (actual time=8.6..8.63 rows=15 loops=1)
+                -> Table scan on <temporary>  (cost=2.5..2.5 rows=0) (actual time=8.59..8.59 rows=15 loops=1)
+                    -> Temporary table  (cost=0..0 rows=0) (actual time=8.59..8.59 rows=15 loops=1)
+                        -> Window aggregate with buffering: sum(weekly.points) OVER trailing_weeks, sum(weekly.votes) OVER trailing_weeks  (actual time=8.56..8.58 rows=15 loops=1)
+                            -> Sort: weekly.media_type, weekly.week_start  (cost=2.6..2.6 rows=0) (actual time=8.55..8.55 rows=15 loops=1)
+                                -> Table scan on weekly  (cost=2.5..2.5 rows=0) (actual time=8.54..8.54 rows=15 loops=1)
+                                    -> Materialize CTE weekly  (cost=0..0 rows=0) (actual time=8.54..8.54 rows=15 loops=1)
+                                        -> Table scan on <temporary>  (actual time=8.53..8.53 rows=15 loops=1)
+                                            -> Aggregate using temporary table  (actual time=8.53..8.53 rows=15 loops=1)
+                                                -> Nested loop inner join  (cost=7250 rows=12573) (actual time=0.321..5.69 rows=6047 loops=1)
+                                                    -> Filter: ((r.`status` = 'Finished') and (r.rating is not null) and (r.created_at >= TIMESTAMP'2026-10-26 00:00:00') and (r.created_at < TIMESTAMP'2026-11-30 00:00:00'))  (cost=2849 rows=12573) (actual time=0.314..2.43 rows=6047 loops=1)
+                                                        -> Covering index range scan on r using idx_review_status_date_media_user_rating over (status = 'Finished' AND '2026-10-26 00:00:00' <= created_at < '2026-11-30 00:00:00')  (cost=2849 rows=13970) (actual time=0.309..1.45 rows=7592 loops=1)
+                                                    -> Single-row index lookup on m using PRIMARY (media_id=r.media_id)  (cost=0.25 rows=1) (actual time=424e-6..442e-6 rows=1 loops=6047)
+
+
+=== Verified dataset after index creation ===
+reviews	rated_reviews	unrated_reviews	reviewing_users	reviewed_titles	duplicate_pairs	orphan_reviews	invalid_ratings	invalid_status_type	rating_points	aggregate_mismatches
+250000	159723	90277	2500	1000	0	0	0	0	880414	0
+
+=== Query results: 08_recent_reviewers (identical before and after) ===
+activity_rank	username	rated_completions	formats	average_rating
+1	ece_fixture_686	5	3	4.60
+2	ece_fixture_2374	4	2	6.50
+3	ece_fixture_1308	3	3	4.33
+3	ece_fixture_1402	3	3	2.67
+3	ece_fixture_1844	3	3	7.33
+3	ece_fixture_1876	3	3	7.00
+3	ece_fixture_1978	3	3	3.33
+3	ece_fixture_2256	3	3	3.00
+
+=== Query results: 09_book_completion_cohorts (identical before and after) ===
+registration_year	registration_quarter	cross_format_readers	book_entries	books_finished	completion_pct
+2024	1	648	21572	12983	60.18
+2024	2	601	20019	11878	59.33
+2024	3	650	21644	12867	59.45
+2024	4	601	20016	12010	60.00
+
+=== Query results: 10_weekly_rating_trends (identical before and after) ===
+media_type	week_start	votes	weekly_rating	change_from_previous_week	trailing_rating
+Movie	2026-10-26	372	5.43	NULL	5.43
+Movie	2026-11-02	428	5.49	0.05	5.46
+Movie	2026-11-09	415	5.40	-0.09	5.44
+Movie	2026-11-16	387	5.58	0.18	5.47
+Movie	2026-11-23	421	5.62	0.04	5.52
+TV_Show	2026-10-26	394	5.28	NULL	5.28
+TV_Show	2026-11-02	392	5.25	-0.03	5.26
+TV_Show	2026-11-09	410	5.51	0.26	5.35
+TV_Show	2026-11-16	393	5.70	0.19	5.43
+TV_Show	2026-11-23	409	5.30	-0.40	5.44
+Book	2026-10-26	380	5.67	NULL	5.67
+Book	2026-11-02	424	5.45	-0.22	5.55
+Book	2026-11-09	410	5.39	-0.07	5.50
+Book	2026-11-16	415	5.30	-0.09	5.45
+Book	2026-11-23	397	5.22	-0.08	5.34
+
+=== Transaction and constraint proof ===
+evidence	votes_before	votes_after	committed_rating	stored_average
+COMMIT	160	161	8	5.43
+evidence	votes_after_clearing	pending_average
+IN TRANSACTION	160	5.42
+evidence	restored_rating	restored_votes	restored_average
+ROLLBACK	8	161	5.43
+evidence	unique_errno	fk_errno
+REJECTED	1062	1452
+evidence	votes	average_rating
+RESTORED	160	5.42
+
+=== Verified dataset after transaction proof ===
+reviews	rated_reviews	unrated_reviews	reviewing_users	reviewed_titles	duplicate_pairs	orphan_reviews	invalid_ratings	invalid_status_type	rating_points	aggregate_mismatches
+250000	159723	90277	2500	1000	0	0	0	0	880414	0

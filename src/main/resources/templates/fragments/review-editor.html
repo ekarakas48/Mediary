@@ -1,0 +1,58 @@
+<section th:fragment="editor" class="review-editor mb-4 d-none" aria-labelledby="reviewEditorHeading">
+    <h2 id="reviewEditorHeading" class="h5 mb-3" data-review-heading>Your Library Entry</h2>
+    <p class="small mb-3 d-none" data-review-guest>
+        <a class="btn-pill-ghost" href="/login">Sign in</a> to log, rate, or review this title.
+    </p>
+    <p class="small mb-3 d-none" data-review-message role="status"></p>
+    <div class="d-none" data-review-view>
+        <div class="field-label">Status</div>
+        <p class="mb-3" data-review-saved-status></p>
+
+        <div class="field-label">Rating</div>
+        <div class="review-stars review-stars-static" aria-hidden="true" data-review-saved-stars>
+            <span class="review-star-glyph" th:each="score : ${#numbers.sequence(1, 10)}"></span>
+        </div>
+        <p class="review-rating-value small mb-3" data-review-saved-rating></p>
+
+        <div class="field-label">Review</div>
+        <p class="review-saved-text text-break mb-3" data-review-saved-text></p>
+
+        <div class="d-flex flex-wrap gap-2">
+            <button type="button" class="btn-pill-ghost" data-review-edit>Edit Entry</button>
+            <button type="button" class="btn-pill-ghost review-delete" data-review-delete>Delete Entry</button>
+        </div>
+    </div>
+    <form class="d-none" data-review-form>
+        <fieldset data-review-fields>
+            <div class="row g-3 mb-3">
+                <div class="col-12">
+                    <label for="reviewStatus" class="form-label field-label">Status</label>
+                    <select id="reviewStatus" name="status" class="form-select" required></select>
+                </div>
+                <fieldset class="col-12 review-rating" data-review-rating>
+                    <legend class="field-label mb-1">Rating (optional)</legend>
+                    <div class="review-stars">
+                        <div class="review-star" th:each="score : ${#numbers.sequence(1, 10)}">
+                            <input class="visually-hidden" type="radio" name="rating"
+                                   th:id="|reviewRating${score}|" th:value="${score}"
+                                   th:attr="aria-label=|${score} out of 10|">
+                            <label th:for="|reviewRating${score}|" aria-hidden="true"><span class="review-star-glyph"></span></label>
+                        </div>
+                    </div>
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                        <output class="review-rating-value small" data-review-rating-value aria-live="polite">No rating</output>
+                        <button type="button" class="btn-pill-ghost" data-review-rating-clear>Clear rating</button>
+                    </div>
+                </fieldset>
+                <div class="col-12">
+                    <label for="reviewText" class="form-label field-label">Review (optional)</label>
+                    <textarea id="reviewText" name="review_text" class="form-control" rows="3"></textarea>
+                </div>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <button type="submit" class="btn-pill-accent" data-review-save>Save Entry</button>
+                <button type="button" class="btn-pill-ghost d-none" data-review-cancel>Cancel</button>
+            </div>
+        </fieldset>
+    </form>
+</section>
