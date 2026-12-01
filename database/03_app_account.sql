@@ -1,4 +1,4 @@
--- Run as MySQL administrator. CHANGE THE PASSWORD before executing.
-CREATE USER IF NOT EXISTS 'mediary_app'@'localhost' IDENTIFIED BY 'change_me_local';
-GRANT SELECT, INSERT, UPDATE, DELETE ON mediary.* TO 'mediary_app'@'localhost';
--- Final report must additionally demonstrate role-based GRANT/REVOKE for admin vs standard roles.
+-- Fresh installations only. Run as a MySQL administrator after creating mediary_db.
+-- Store the generated password privately as MEDIARY_DB_PASSWORD.
+CREATE USER 'mediary_user'@'localhost' IDENTIFIED BY RANDOM PASSWORD;
+GRANT SELECT, INSERT, UPDATE, DELETE ON mediary_db.* TO 'mediary_user'@'localhost';

@@ -1,0 +1,105 @@
+.review-editor {
+    background: rgba(20, 25, 34, 0.88);
+    border: 1px solid var(--border-subtle);
+    border-radius: 18px;
+    padding: 1.4rem;
+}
+
+.review-editor .field-label {
+    color: var(--text-muted);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+.review-editor .form-control,
+.review-editor .form-select {
+    background-color: var(--bg-input, #0f131b);
+    border: 1px solid var(--border-subtle);
+    border-radius: 10px;
+    color: var(--text-primary);
+    font-size: 0.9rem;
+    color-scheme: dark;
+}
+
+.review-editor .form-control:focus,
+.review-editor .form-select:focus {
+    background-color: #121722;
+    color: #fff;
+    border-color: rgba(0, 224, 84, 0.65);
+    box-shadow: 0 0 0 3px rgba(0, 224, 84, 0.14);
+}
+
+.review-editor :disabled { opacity: 0.65; }
+
+.review-editor .review-delete {
+    border-color: rgba(255, 92, 114, 0.45);
+    color: #ff8e9e;
+}
+
+.review-editor [data-review-message] { color: var(--text-muted); }
+.review-editor [data-review-message][data-error] { color: #ffb3bc; }
+
+.review-stars {
+    display: grid;
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+    max-width: 27.5rem;
+}
+
+.review-star label {
+    --review-star-glyph: "☆";
+    display: grid;
+    place-items: center;
+    min-height: 2.75rem;
+    border-radius: 6px;
+    color: var(--text-muted);
+    font-size: clamp(1rem, 5vw, 1.65rem);
+    cursor: pointer;
+}
+
+.review-star-glyph::before { content: var(--review-star-glyph, "☆"); }
+
+.review-star input:focus-visible + label {
+    outline: 2px solid var(--accent-green);
+    outline-offset: -2px;
+}
+
+.review-star:has(input:checked) label,
+.review-star:has(~ .review-star input:checked) label {
+    --review-star-glyph: "★";
+    color: var(--accent-green);
+}
+
+@media (hover: hover) {
+    .review-stars:has(.review-star label:hover) .review-star label {
+        --review-star-glyph: "☆";
+        color: var(--text-muted);
+    }
+
+    .review-stars:has(.review-star label:hover) .review-star:has(label:hover, ~ .review-star label:hover) label {
+        --review-star-glyph: "★";
+        color: var(--accent-green);
+    }
+}
+
+.review-rating-value {
+    min-width: 4.5rem;
+    color: var(--text-primary);
+    font-weight: 600;
+}
+
+.review-stars-static .review-star-glyph {
+    display: grid;
+    place-items: center;
+    color: var(--text-muted);
+    font-size: clamp(1rem, 5vw, 1.65rem);
+}
+
+.review-stars-static .is-filled {
+    --review-star-glyph: "★";
+    color: var(--accent-green);
+}
+
+.review-saved-text { white-space: pre-wrap; }
+.review-editor [data-review-message][data-success] { color: #9bf5be; }

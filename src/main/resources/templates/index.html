@@ -8,6 +8,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/review-editor.css}">
     <style>
         :root {
             --bg-canvas: #0c0f14;
@@ -730,7 +731,7 @@
             <button type="button" class="header-nav-link type-chip" data-type="TV_Show">TV Shows</button>
             <button type="button" class="header-nav-link type-chip" data-type="Book">Books</button>
         </div>
-        <div class="d-flex align-items-center gap-2" id="authNav">
+        <div class="d-flex flex-wrap align-items-center gap-2" id="authNav">
             <a class="btn-pill-ghost" href="/login">Sign in</a>
             <a class="btn-pill-accent" href="/register">Create account</a>
         </div>
@@ -778,6 +779,7 @@
             <button type="button" id="backToCatalogBtn" class="btn-pill-ghost">&larr; Back to Catalog</button>
         </div>
         <div id="detailRoot"></div>
+        <section th:replace="~{fragments/review-editor :: editor}"></section>
         <section id="reviewsSection" class="d-none">
             <div class="section-divider">
                 <h2 class="results-heading">Community Reviews</h2>
@@ -788,6 +790,8 @@
     </div>
 </main>
 
+<script th:src="@{/js/auth.js}"></script>
+<script th:src="@{/js/reviews.js}"></script>
 <script th:inline="javascript">
     const csrfToken = /*[[${_csrf != null ? _csrf.token : ''}]]*/ "";
     const csrfHeader = /*[[${_csrf != null ? _csrf.headerName : 'X-CSRF-TOKEN'}]]*/ "X-CSRF-TOKEN";
@@ -1274,51 +1278,6 @@
         await loadMedia();
     }
 
-    async function loadAuthNav() {
-        try {
-            const response = await fetch("/api/auth/me", { credentials: "same-origin" });
-            if (!response.ok) return;
-            const user = await response.json();
-            const nav = document.getElementById("authNav");
-            nav.replaceChildren();
-
-            const chip = document.createElement("span");
-            chip.className = "user-chip";
-            chip.textContent = user.username + " \u00B7 " + user.role;
-
-            const logoutBtn = document.createElement("button");
-            logoutBtn.type = "button";
-            logoutBtn.className = "btn-pill-ghost";
-            logoutBtn.textContent = "Sign out";
-            logoutBtn.addEventListener("click", async () => {
-                await fetch("/api/auth/logout", {
-                    method: "POST",
-                    credentials: "same-origin",
-                    headers: csrfToken ? { [csrfHeader]: csrfToken } : {}
-                });
-                window.location.reload();
-            });
-
-            const listsLink = document.createElement("a");
-            listsLink.href = "/lists";
-            listsLink.className = "btn-pill-ghost";
-            listsLink.textContent = "My Lists";
-            nav.append(listsLink);
-
-            if (user.role === "Admin") {
-                const adminLink = document.createElement("a");
-                adminLink.href = "/admin/media";
-                adminLink.className = "btn-pill-accent";
-                adminLink.textContent = "Admin";
-                nav.append(adminLink);
-            }
-
-            nav.append(chip, logoutBtn);
-        } catch (_) {
-            // Keep default Sign in / Create account buttons when unauthenticated.
-        }
-    }
-
     const browseBarSection = document.getElementById("browseBarSection");
     const catalogView = document.getElementById("catalogView");
     const detailView = document.getElementById("detailView");
@@ -1326,6 +1285,11 @@
     const reviewsSection = document.getElementById("reviewsSection");
     const reviewsRoot = document.getElementById("reviewsRoot");
     const reviewCount = document.getElementById("reviewCount");
+    const csrf = csrfToken ? { [csrfHeader]: csrfToken } : {};
+    const reviewEditor = MediaryReviews.editor(document.querySelector(".review-editor"), csrf, refreshAfterReview);
+
+    let detailVersion = 0;
+    let reviewFeedVersion = 0;
     const backToCatalogBtn = document.getElementById("backToCatalogBtn");
 
     function buildSpecsForMedia(item) {
@@ -1353,6 +1317,8 @@
     }
 
     function showCatalogView(pushUrl) {
+        detailVersion++;
+        reviewEditor.hide();
         detailView.classList.add("d-none");
         catalogView.classList.remove("d-none");
         browseBarSection.classList.remove("d-none");
@@ -1491,12 +1457,12 @@
 
             const title = document.createElement("div");
             title.className = "empty-state-title";
-            title.textContent = "No public reviews yet.";
+            title.textContent = unavailable ? "Reviews unavailable" : "No public reviews yet.";
 
             const note = document.createElement("p");
             note.className = "mb-0 small";
             note.textContent = unavailable
-                ? "Public reviews will appear here automatically once the Reviews API is connected."
+                ? "Unable to load public reviews. Refresh the page to try again."
                 : "Be the first to rate and review this title.";
 
             box.append(title, note);
@@ -1549,23 +1515,36 @@
         }
     }
 
-    async function loadDetailReviews(id) {
+    async function loadDetailReviews(id, currentDetail) {
+        const currentFeed = ++reviewFeedVersion;
+        const isCurrent = () => currentDetail === detailVersion && currentFeed === reviewFeedVersion;
         try {
             const response = await fetch("/api/media/" + encodeURIComponent(id) + "/reviews", {
                 credentials: "same-origin"
             });
-            if (!response.ok) {
-                renderReviews([], true);
-                return;
-            }
+            if (!response.ok) throw new Error("Unable to load public reviews");
             const data = await response.json();
-            renderReviews(data, false);
+            if (isCurrent()) renderReviews(data, false);
         } catch (_) {
-            renderReviews([], true);
+            if (isCurrent()) renderReviews([], true);
         }
     }
 
+    async function refreshAfterReview(item) {
+        const currentDetail = detailVersion;
+        const feed = loadDetailReviews(item.media_id, currentDetail);
+        const response = await fetch("/api/media/" + encodeURIComponent(item.media_id), {
+            credentials: "same-origin"
+        });
+        if (!response.ok) throw new Error("Entry changed, but the rating totals could not be refreshed.");
+        const payload = await response.json();
+        if (currentDetail === detailVersion) renderMediaDetail(payload);
+        await feed;
+    }
+
     async function openMediaDetail(mediaId, pushUrl) {
+        const currentDetail = ++detailVersion;
+        reviewEditor.hide();
         closeAllMenus();
         catalogView.classList.add("d-none");
         browseBarSection.classList.add("d-none");
@@ -1591,14 +1570,16 @@
                 credentials: "same-origin"
             });
             const payload = await response.json();
+            if (currentDetail !== detailVersion) return;
             if (!response.ok) {
                 renderDetailNotFound(payload.message);
                 return;
             }
             renderMediaDetail(payload);
-            loadDetailReviews(mediaId);
+            reviewEditor.show(payload);
+            loadDetailReviews(mediaId, currentDetail);
         } catch (err) {
-            renderDetailNotFound("Unable to load details: " + err.message);
+            if (currentDetail === detailVersion) renderDetailNotFound("Unable to load details: " + err.message);
         }
     }
 
@@ -1647,7 +1628,7 @@
         closeAllMenus();
     });
 
-    loadAuthNav();
+    MediaryAuth.loadNav(document.getElementById("authNav"), csrf);
     const initialParams = new URLSearchParams(window.location.search);
     const initialMediaId = initialParams.get("media");
     const initialType = initialParams.get("type") || "";

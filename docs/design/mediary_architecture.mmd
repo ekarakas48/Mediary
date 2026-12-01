@@ -1,0 +1,22 @@
+flowchart TB
+    Browser["Browser<br/>Thymeleaf-rendered pages · Bootstrap · JavaScript"]
+    Security["Spring Security filter chain<br/>Session identity · CSRF · route authorization"]
+    Controller["Spring MVC controllers<br/>Page routes and JSON API"]
+    Service["Services · transaction boundary<br/>Validation, ownership, and atomic review or media writes"]
+    Repository["Repositories<br/>JdbcTemplate · parameterized SQL"]
+    DataSource["Application datasource<br/>MySQL Connector/J"]
+    Database[("MySQL 8 · InnoDB<br/>Eight base tables · keys and referential actions")]
+
+    Browser <-->|HTTP requests and responses| Security
+    Security --> Controller
+    Controller --> Service
+    Service --> Repository
+    Repository --> DataSource
+    DataSource --> Database
+
+    classDef entry fill:#edf4fa,stroke:#355b75,color:#152b3f
+    classDef transaction fill:#eaf4ef,stroke:#376d56,color:#15382a,stroke-width:2px
+    classDef store fill:#f4f1e8,stroke:#776843,color:#322d1c
+    class Browser,Security,Controller entry
+    class Service transaction
+    class Database store

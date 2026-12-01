@@ -1,0 +1,73 @@
+classDiagram
+    direction TB
+
+    class APP_USER {
+        PK user_id
+        username
+        email
+        password_hash
+        role
+        registration_date
+    }
+
+    class MEDIA {
+        PK media_id
+        title
+        release_year
+        genre
+        summary
+        average_rating
+        total_vote_count
+        media_type
+    }
+
+    class MOVIE {
+        duration_minutes
+        director
+    }
+
+    class TV_SHOW {
+        season_count
+        episode_count
+    }
+
+    class BOOK {
+        page_count
+        author
+        publisher
+    }
+
+    class REVIEW {
+        PK review_id
+        user_id
+        media_id
+        rating
+        review_text
+        status
+        created_at
+    }
+
+    class CUSTOM_LIST {
+        PK list_id
+        user_id
+        list_name
+        description
+        created_at
+    }
+
+    class LIST_ITEM {
+        PK list_id
+        PK media_id
+        added_at
+    }
+
+    MEDIA <|-- MOVIE
+    MEDIA <|-- TV_SHOW
+    MEDIA <|-- BOOK
+    APP_USER "1" -- "0..*" REVIEW : records
+    MEDIA "1" -- "0..*" REVIEW : receives
+    APP_USER "1" -- "0..*" CUSTOM_LIST : owns
+    CUSTOM_LIST "1" -- "0..*" LIST_ITEM : contains
+    MEDIA "1" -- "0..*" LIST_ITEM : appears in
+
+    note for MEDIA "Conceptual rule: total and disjoint. Each media row has exactly one matching subtype. SQL FKs require an existing parent. A subtype PK permits at most one row per media ID in that table."

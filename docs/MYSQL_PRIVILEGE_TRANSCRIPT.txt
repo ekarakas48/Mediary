@@ -1,0 +1,164 @@
+CREATE DATABASE mediary_test_db CHARACTER SET utf8mb4;
+mysql_version	schema_name	tcp_disabled
+8.0.46-0ubuntu0.22.04.5	mediary_test_db	1
+
+-- Setup: database/01_schema.sql (mapped to mediary_test_db)
+TABLE_NAME	COLUMN_NAME	REFERENCED_TABLE_NAME	REFERENCED_COLUMN_NAME
+book	media_id	media	media_id
+custom_list	user_id	app_user	user_id
+list_item	list_id	custom_list	list_id
+list_item	media_id	media	media_id
+movie	media_id	media	media_id
+review	media_id	media	media_id
+review	user_id	app_user	user_id
+tv_show	media_id	media	media_id
+
+-- Setup: database/02_sample_data.sql (mapped to mediary_test_db)
+
+-- Setup: database/03_app_account.sql (mapped to mediary_test_db)
+-- Fresh installations only. Run as a MySQL administrator after creating mediary_db.
+-- Store the generated password privately as MEDIARY_DB_PASSWORD.
+CREATE USER 'mediary_user'@'localhost' IDENTIFIED BY RANDOM PASSWORD;
+GRANT SELECT, INSERT, UPDATE, DELETE ON mediary_test_db.* TO 'mediary_user'@'localhost';
+Grants for mediary_user@localhost
+GRANT USAGE ON *.* TO `mediary_user`@`localhost`
+GRANT SELECT, INSERT, UPDATE, DELETE ON `mediary_test_db`.* TO `mediary_user`@`localhost`
+
+-- mediary_user (expect success)
+SELECT COUNT(*) AS seeded_titles FROM media;
+seeded_titles
+3
+PASS: expected result returned
+
+-- mediary_user (expect success)
+
+START TRANSACTION;
+INSERT INTO app_user (username, email, password_hash)
+VALUES ('setup_fixture', 'setup_fixture@example.test', 'disabled-fixture');
+UPDATE app_user SET role = 'Admin' WHERE username = 'setup_fixture' AND role = 'Standard';
+SELECT CONCAT(username, ':', role) AS promoted_account FROM app_user WHERE username = 'setup_fixture';
+DELETE FROM app_user WHERE username = 'setup_fixture';
+SELECT COUNT(*) AS remaining_fixture_accounts FROM app_user WHERE username = 'setup_fixture';
+ROLLBACK;
+promoted_account
+setup_fixture:Admin
+remaining_fixture_accounts
+0
+PASS: expected result returned
+
+-- mediary_user (expect denial)
+CREATE TABLE app_ddl_probe (id INT);
+ERROR 1142 (42000) at line 1: CREATE command denied to user 'mediary_user'@'localhost' for table 'app_ddl_probe'
+PASS: server denied the operation
+
+CREATE USER 'priv_reader'@'localhost' IDENTIFIED BY RANDOM PASSWORD;
+
+CREATE USER 'priv_editor'@'localhost' IDENTIFIED BY RANDOM PASSWORD;
+
+-- As MySQL administrator: database/privileges/01_profiles.sql
+USE mediary_test_db;
+
+CREATE TABLE privilege_probe (
+    id INT PRIMARY KEY,
+    note VARCHAR(80) NOT NULL
+) ENGINE=InnoDB;
+INSERT INTO privilege_probe VALUES (1, 'initial');
+
+CREATE ROLE 'mediary_evidence_reader', 'mediary_evidence_editor';
+GRANT SELECT ON mediary_test_db.privilege_probe TO 'mediary_evidence_reader';
+GRANT SELECT, INSERT, UPDATE ON mediary_test_db.privilege_probe TO 'mediary_evidence_editor';
+GRANT 'mediary_evidence_reader' TO 'priv_reader'@'localhost';
+GRANT 'mediary_evidence_editor' TO 'priv_editor'@'localhost';
+SET DEFAULT ROLE 'mediary_evidence_reader' TO 'priv_reader'@'localhost';
+SET DEFAULT ROLE 'mediary_evidence_editor' TO 'priv_editor'@'localhost';
+
+SHOW GRANTS FOR 'priv_reader'@'localhost' USING 'mediary_evidence_reader';
+SHOW GRANTS FOR 'priv_editor'@'localhost' USING 'mediary_evidence_editor';
+Grants for priv_reader@localhost
+GRANT USAGE ON *.* TO `priv_reader`@`localhost`
+GRANT SELECT ON `mediary_test_db`.`privilege_probe` TO `priv_reader`@`localhost`
+GRANT `mediary_evidence_reader`@`%` TO `priv_reader`@`localhost`
+Grants for priv_editor@localhost
+GRANT USAGE ON *.* TO `priv_editor`@`localhost`
+GRANT SELECT, INSERT, UPDATE ON `mediary_test_db`.`privilege_probe` TO `priv_editor`@`localhost`
+GRANT `mediary_evidence_editor`@`%` TO `priv_editor`@`localhost`
+
+-- priv_reader (expect success)
+SELECT note FROM privilege_probe WHERE id = 1;
+note
+initial
+PASS: expected result returned
+
+-- priv_reader (expect denial)
+UPDATE privilege_probe SET note = 'reader write' WHERE id = 1;
+ERROR 1142 (42000) at line 1: UPDATE command denied to user 'priv_reader'@'localhost' for table 'privilege_probe'
+PASS: server denied the operation
+
+-- priv_reader (expect denial)
+INSERT INTO privilege_probe VALUES (2, 'reader insert');
+ERROR 1142 (42000) at line 1: INSERT command denied to user 'priv_reader'@'localhost' for table 'privilege_probe'
+PASS: server denied the operation
+
+-- priv_editor (expect success)
+
+INSERT INTO privilege_probe VALUES (2, 'editor insert');
+UPDATE privilege_probe SET note = 'editor update' WHERE id = 2;
+SELECT note FROM privilege_probe WHERE id = 2;
+note
+editor update
+PASS: expected result returned
+
+-- priv_editor (expect denial)
+DELETE FROM privilege_probe WHERE id = 2;
+ERROR 1142 (42000) at line 1: DELETE command denied to user 'priv_editor'@'localhost' for table 'privilege_probe'
+PASS: server denied the operation
+
+-- As MySQL administrator: database/privileges/02_grant_reader_update.sql
+GRANT UPDATE ON mediary_test_db.privilege_probe TO 'mediary_evidence_reader';
+SHOW GRANTS FOR 'priv_reader'@'localhost' USING 'mediary_evidence_reader';
+Grants for priv_reader@localhost
+GRANT USAGE ON *.* TO `priv_reader`@`localhost`
+GRANT SELECT, UPDATE ON `mediary_test_db`.`privilege_probe` TO `priv_reader`@`localhost`
+GRANT `mediary_evidence_reader`@`%` TO `priv_reader`@`localhost`
+
+-- priv_reader (expect success)
+
+UPDATE privilege_probe SET note = 'reader update after grant' WHERE id = 1;
+SELECT note FROM privilege_probe WHERE id = 1;
+note
+reader update after grant
+PASS: expected result returned
+
+-- As MySQL administrator: database/privileges/03_revoke_reader_update.sql
+REVOKE UPDATE ON mediary_test_db.privilege_probe FROM 'mediary_evidence_reader';
+SHOW GRANTS FOR 'priv_reader'@'localhost' USING 'mediary_evidence_reader';
+Grants for priv_reader@localhost
+GRANT USAGE ON *.* TO `priv_reader`@`localhost`
+GRANT SELECT ON `mediary_test_db`.`privilege_probe` TO `priv_reader`@`localhost`
+GRANT `mediary_evidence_reader`@`%` TO `priv_reader`@`localhost`
+
+-- priv_reader (expect denial)
+UPDATE privilege_probe SET note = 'reader write after revoke' WHERE id = 1;
+ERROR 1142 (42000) at line 1: UPDATE command denied to user 'priv_reader'@'localhost' for table 'privilege_probe'
+PASS: server denied the operation
+
+-- priv_reader (expect success)
+SELECT note FROM privilege_probe WHERE id = 1;
+note
+reader update after grant
+PASS: expected result returned
+
+-- priv_editor (expect success)
+
+UPDATE privilege_probe SET note = 'editor retains update' WHERE id = 2;
+SELECT note FROM privilege_probe WHERE id = 2;
+note
+editor retains update
+PASS: expected result returned
+
+-- As MySQL administrator: database/privileges/04_cleanup.sql
+DROP USER 'priv_reader'@'localhost', 'priv_editor'@'localhost';
+DROP ROLE 'mediary_evidence_reader', 'mediary_evidence_editor';
+DROP TABLE mediary_test_db.privilege_probe;
+
+All setup and privilege checks passed.
