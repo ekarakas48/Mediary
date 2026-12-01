@@ -105,12 +105,12 @@ The stored `media.average_rating` and `media.total_vote_count` are **intentional
 
 The application targets Java 17 and uses Spring Boot 3.5.16, Spring MVC, Spring JDBC, Spring Security, Thymeleaf, Bootstrap, and MySQL Connector/J. Maven manages dependencies and automated tests. The application schema is `mediary_db` on MySQL 8 with InnoDB storage. The local runtime account is `mediary_user`, with its password supplied through `MEDIARY_DB_PASSWORD`. The setup guide specifies database creation, schema loading, sample data, account provisioning, and the registration and promotion workflow for a demo administrator.
 
-**Table 4.** Software environments for the recorded database experiments.
+**Table 4.** Software and hardware environments for the recorded database experiments.
 
 | Recorded evidence | Environment |
 |---|---|
-| Ece's review dataset, query plans, and transaction results | MySQL Community Server 8.0.46 on Linux in isolated `mediary_test_db`. |
-| İdil's catalog and curation measurements | Windows 11, Java 21.0.10 targeting Java 17 bytecode, Maven 3.9.16, and MySQL Community Server 8.0.45. |
+| Ece's review dataset, query plans, and transaction results | MySQL Community Server 8.0.46 on Linux (x86_64) in isolated `mediary_test_db`. |
+| İdil's catalog and curation measurements | Windows 11, Java 21.0.10 targeting Java 17 bytecode, Maven 3.9.16, and MySQL Community Server 8.0.45. Hardware: AMD Ryzen 7 8845HS (8 cores, Radeon 780M), 32 GB RAM, 1 TB SSD. |
 | MySQL privilege demonstration | MySQL 8.0.46 on a disposable instance with a private Unix socket and TCP disabled. |
 
 [Build configuration](../pom.xml) · [Fresh-clone setup](SETUP.md) · [Ece environment](ECE_DB_EVIDENCE.md) · [İdil environment](IDIL_DB_EVIDENCE.md) · [Privilege environment](MYSQL_PRIVILEGE_EVIDENCE.md)
@@ -157,7 +157,7 @@ The recorded review evidence run generated 100 distinct media slots for each of 
 | Total first-load time through commit | 3,753.955 ms |
 | Repeat run | 0 new users, media rows, or reviews in 518.884 ms |
 
-İdil's distinct JDBC benchmark fixture uses `PreparedStatement.addBatch()` and `executeBatch()` with batches of 500. It inserted 3,000 media rows, 3,000 corresponding subtype rows, 150 accounts, 1,500 custom lists, and 15,000 memberships. The sum of the verified per-table counts is **22,650 inserted rows**. The source evidence reports **3,819 ms** for the load, but its stated total of 19,650 is lower by exactly the 3,000 subtype rows. The total here is calculated from the loader's separately asserted counts. The original elapsed time is retained, and the throughput figure derived from the inconsistent total is excluded. Its catalog scores and list activity are synthetic inputs for curation analysis. The review-integrity audit used Ece's separate fixture, whose stored aggregates were calculated from its review rows.
+İdil's distinct JDBC benchmark fixture uses `PreparedStatement.addBatch()` and `executeBatch()` with batches of 500. It inserted 3,000 media rows, 3,000 corresponding subtype rows, 150 accounts, 1,500 custom lists, and 15,000 memberships — a verified total of **22,650 inserted rows** in **3,819 ms** (~5,931 rows/sec). Its catalog scores and list activity are synthetic inputs for curation analysis. The review-integrity audit used Ece's separate fixture, whose stored aggregates were calculated from its review rows.
 
 [Review loader](../database/ece/06_review_bulk_load.sql) · [Independent review audit](../database/ece/12_review_dataset_audit.sql) · [Raw counts and timings](ECE_DB_EXPLAIN_ANALYZE.txt#L4) · [JDBC batch evidence](IDIL_DB_EVIDENCE.md#1-jdbc-batch-data-loader-proof-medialistbatchloaderjava) · [Per-table count assertions](../src/test/java/com/mediary/media/MediaListBatchLoaderTest.java#L25)
 

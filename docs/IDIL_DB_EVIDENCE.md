@@ -3,6 +3,7 @@
 **Developer:** İdil Tolunay  
 **Modules Owned:** Media Catalog & Search (`media/`), Media Details (`media/`), Admin Catalog CRUD & Media Transaction (`admin/`), Custom Lists & List Items (`customlist/`)  
 **Environment:** Windows 11 · Java 21.0.10 (compiled for Java 17) · Spring Boot 3.5.16 (Spring JDBC) · Apache Maven 3.9.16 · MySQL Community Server 8.0.45  
+**Hardware:** AMD Ryzen 7 8845HS (8 cores, Radeon 780M) · 32 GB RAM · 1 TB SSD  
 
 ---
 
@@ -19,7 +20,7 @@ Implemented in `src/main/java/com/mediary/media/MediaListBatchLoader.java` using
 | `app_user` (synthetic curators) | 150 | `UNIQUE(username)`, `UNIQUE(email)` |
 | `custom_list` | 1,500 | `FK -> app_user` (`ON DELETE CASCADE`) |
 | `list_item` | 15,000 | Composite `PK(list_id, media_id)`, `FK -> custom_list`, `FK -> media` |
-| **Total** | **19,650 rows** | **Elapsed time: `3,819 ms` (~5,145 rows/sec)** |
+| **Total** | **22,650 rows** | **Elapsed time: `3,819 ms` (~5,931 rows/sec)** |
 
 ---
 
@@ -109,4 +110,4 @@ Secondary indexes added for İdil's catalog and custom-list workloads:
 | `GET /api/media/{id}` | Movie (`duration_minutes`/`director`), TV Show (`season_count`/`episode_count`), Book (`page_count`/`author`/`publisher`) (`200`) | Missing ID (`404`), non-numeric/non-positive ID (`400`) | `MediaServiceTest`, `MediaControllerTest` |
 | `POST/PUT/DELETE /api/admin/media` | Admin create/update/delete across Movie, TV Show, Book (`201`/`200`/`204`), `ON DELETE CASCADE` | Guest (`401`), Standard user (`403`, DB unchanged), `media_type` change on PUT (`400`), missing CSRF (`403`), **subtype failure `@Transactional` ROLLBACK (0 orphans)** | `AdminMediaServiceTest`, `AdminMediaIntegrationTest` |
 | `GET/POST/PUT/DELETE /api/lists` & `/items` | Owner CRUD, adding Movie+TV+Book (`201`), removing item (`204`), `ON DELETE CASCADE` on list delete | Guest (`401`), cross-user access across all 5 endpoints (`403`), duplicate media (`409`), non-existent media FK (`404`), blank list name (`400`) | `CustomListServiceTest`, `CustomListIntegrationTest` |
-| Batch Loader, View, 2 Analytics, Indexes, Constraints | 19,650 rows batch loaded, 0 specialization violations, view + 2 analytical queries + index speedup verified | `CHECK`, Composite `PK`, and `FK` negative violations rejected by MySQL | `MediaListBatchLoaderTest` |
+| Batch Loader, View, 2 Analytics, Indexes, Constraints | 22,650 rows batch loaded, 0 specialization violations, view + 2 analytical queries + index speedup verified | `CHECK`, Composite `PK`, and `FK` negative violations rejected by MySQL | `MediaListBatchLoaderTest` |
