@@ -114,7 +114,20 @@ target_demo() {
 }
 
 target_demo < database/01_schema.sql | "${db[@]}" > "$demo_root/schema.tsv"
-target_demo < database/ece/06_review_bulk_load.sql | "${db[@]}" | tee "$demo_root/review-load.tsv"
+legacy_names=$("${db[@]}" --skip-column-names -e "
+    SELECT EXISTS (SELECT 1 FROM app_user
+       WHERE password_hash = 'disabled-synthetic-account'
+         AND username REGEXP '^ece_fixture_[0-9]*[13579]$')
+       OR EXISTS (SELECT 1 FROM media
+       WHERE summary = '[ECE_REVIEW_FIXTURE_V1]' AND title REGEXP '^ECE Fixture Title [0-9]*[13579]$')")
+if [[ $legacy_names != 0 ]]; then
+    echo 'Legacy fixture names detected. Use --start-only to preserve the existing dataset.' >&2
+    exit 1
+fi
+{
+    printf 'SET @mediary_demo_balanced_names = 1;\n'
+    target_demo < database/ece/06_review_bulk_load.sql
+} | "${db[@]}" | tee "$demo_root/review-load.tsv"
 "${db[@]}" < database/demo/01_list_fixture.sql | tee "$demo_root/list-load.tsv"
 target_demo < database/ece/07_library_activity_view.sql | "${db[@]}"
 awk '/^-- Quick verification of the view/{exit} {print}' database/04_idil_view_and_analytics.sql |

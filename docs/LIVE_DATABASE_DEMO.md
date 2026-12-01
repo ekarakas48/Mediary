@@ -12,6 +12,8 @@ The runner starts a dedicated MySQL user service on `127.0.0.1:33318` with a pri
 
 The loader uses the actual Mediary schema and the existing set-based review loader, followed by two additional `INSERT ... SELECT` statements for custom lists and their memberships. The 1,500 lists reference the same titles whose rating aggregates were calculated from the 250,000 real fixture rows in `review`. The runner verifies the committed counts over a new TCP connection. It also checks review-pair uniqueness, foreign-key references, list sizes, subtype assignments, and stored rating aggregates. Both existing SQL views are available.
 
+Demo fixture names use ECE for even fixture numbers and IDIL for odd ones. The initial data has 1,250 synthetic users and 500 synthetic titles under each name. Matching synthetic account emails use the same prefixes. The original evidence runner retains the original fixture names.
+
 ## Launch the demo web application
 
 Run this from the project root after logging in, including after a reboot. The web launcher also requires JDK 17, Maven, Python 3, and the Linux `ss` command from iproute2.
