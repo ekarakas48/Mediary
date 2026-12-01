@@ -1,0 +1,78 @@
+erDiagram
+    direction LR
+    %% Solid links identify the child. Dashed links do not form part of the child PK.
+    %% RELATIONAL_MODEL.md gives exact unsigned types, defaults, CHECKs and FK names.
+    %% Each separate subtype FK permits zero or one child. Exactly one across all
+    %% three branches is a conceptual constraint beyond these SQL foreign keys.
+    %% The two REVIEW FK columns form one composite UNIQUE constraint together.
+    APP_USER ||..o{ REVIEW : "author"
+    MEDIA ||..o{ REVIEW : "title"
+    APP_USER ||..o{ CUSTOM_LIST : "owner"
+    CUSTOM_LIST ||--o{ LIST_ITEM : "list"
+    MEDIA ||--o{ LIST_ITEM : "title"
+    MEDIA ||--o| MOVIE : "film"
+    MEDIA ||--o| TV_SHOW : "show"
+    MEDIA ||--o| BOOK : "book"
+
+    APP_USER {
+        BIGINT user_id PK
+        VARCHAR(50) username UK
+        VARCHAR(255) email UK
+        VARCHAR(255) password_hash
+        ENUM role
+        DATETIME registration_date
+    }
+
+    MEDIA {
+        BIGINT media_id PK
+        VARCHAR(255) title
+        SMALLINT release_year "nullable"
+        VARCHAR(80) genre "nullable"
+        TEXT summary "nullable"
+        DECIMAL average_rating "4,2"
+        INT total_vote_count
+        ENUM media_type
+    }
+
+    MOVIE {
+        BIGINT media_id PK, FK
+        INT duration_minutes
+        VARCHAR(255) director
+    }
+
+    TV_SHOW {
+        BIGINT media_id PK, FK
+        INT season_count
+        INT episode_count
+    }
+
+    BOOK {
+        BIGINT media_id PK, FK
+        INT page_count
+        VARCHAR(255) author
+        VARCHAR(255) publisher "nullable"
+    }
+
+    REVIEW {
+        BIGINT review_id PK
+        BIGINT user_id FK "pair UQ"
+        BIGINT media_id FK "pair UQ"
+        TINYINT rating "nullable"
+        TEXT review_text "nullable"
+        ENUM status
+        DATETIME created_at
+    }
+
+    CUSTOM_LIST {
+        BIGINT list_id PK
+        BIGINT user_id FK
+        VARCHAR(150) list_name
+        TEXT description "nullable"
+        DATETIME created_at
+    }
+
+    LIST_ITEM {
+        BIGINT list_id PK, FK
+        BIGINT media_id PK, FK
+        DATETIME added_at
+    }

@@ -74,6 +74,20 @@ class AuthNavigationIntegrationTest {
                     .andExpect(status().isNoContent());
             assertTrue(session.isInvalid());
             mvc.perform(get("/api/auth/me")).andExpect(status().isUnauthorized());
+
+            assertEquals(1, jdbc.update(
+                    "UPDATE app_user SET role = 'Admin' WHERE username = ? AND role = 'Standard'", username));
+            var adminLogin = mvc.perform(post("/api/auth/login").with(csrf())
+                            .contentType(APPLICATION_JSON)
+                            .content(json.writeValueAsString(new LoginRequest(username, password))))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.role").value("Admin")).andReturn();
+            var adminSession = (MockHttpSession) adminLogin.getRequest().getSession(false);
+            assertNotNull(adminSession);
+            mvc.perform(get("/admin/media").session(adminSession).accept(TEXT_HTML))
+                    .andExpect(status().isOk());
+            mvc.perform(post("/api/auth/logout").session(adminSession).with(csrf()))
+                    .andExpect(status().isNoContent());
             mvc.perform(get("/").accept(TEXT_HTML))
                     .andExpect(status().isOk())
                     .andExpect(content().string(containsString("Create account")));
