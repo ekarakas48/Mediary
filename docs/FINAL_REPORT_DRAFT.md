@@ -2,7 +2,8 @@
 ## BIL372 Database Systems — Final Project Report
 
 **Authors:** Ece Karakaş and İdil Tolunay  
-**Submission deadline:** December 3, 2026, 23:59 Istanbul time
+**Submission deadline:** December 3, 2026, 23:59 Istanbul time  
+**GitHub repository:** https://github.com/ekarakas48/Mediary
 
 ## 1. Real-World Problem Definition
 
@@ -135,15 +136,13 @@ The browser renders Thymeleaf pages and calls JSON endpoints using same-origin r
 
 ### 5.3 Tables and constraints
 
-The DDL (reproduced in full in **Appendix A.1**) uses unsigned integer identifiers, required foreign keys, explicit enums, and `DATETIME` creation defaults. `review.rating` is nullable and has a 1–10 check when present. The stored media mean is `DECIMAL(4,2)`, constrained to 0–10. Subtype checks require positive duration, season count, episode count, and page count. Username and email are independently unique. The review pair and list-membership pair prevent duplicates. Titles and list names may repeat.
+The DDL uses unsigned integer identifiers, required foreign keys, explicit enums, and `DATETIME` creation defaults. `review.rating` is nullable and has a 1–10 check when present. The stored media mean is `DECIMAL(4,2)`, constrained to 0–10. Subtype checks require positive duration, season count, episode count, and page count. Username and email are independently unique. The review pair and list-membership pair prevent duplicates. Titles and list names may repeat.
 
 MySQL enforces the declared keys, column domains, and referential actions. Java handles authenticated ownership, status compatibility by media type, and transactional subtype creation. The catalog evidence records MySQL rejecting an average of 11, a duplicate membership key, and an invalid membership FK. A combined negative subtype case used an invalid duration and invalid parent, so it does not isolate which constraint fired. The review evidence independently demonstrates a duplicate review pair and a missing media parent.
 
 *Repository references:* `database/01_schema.sql`, `docs/IDIL_DB_EVIDENCE.md`, `database/ece/13_review_transaction_proof.sql`.
 
 ### 5.4 SQL views
-
-Both view definitions are included in **Appendix A.2**.
 
 **Table 5.** SQL views and their verified outputs.
 
@@ -175,8 +174,6 @@ The recorded review evidence run generated 100 distinct media slots for each of 
 
 ### 5.6 Secondary indexes
 
-All five `CREATE INDEX` statements are listed in **Appendix A.3**.
-
 **Table 7.** Secondary indexes and their intended access paths.
 
 | Index | Indexed columns | Purpose |
@@ -193,7 +190,7 @@ The secondary indexes are non-unique and leave the logical keys and constraints 
 
 ### 5.7 Five analytical SQL queries
 
-The full SQL text of all five non-trivial analytical queries is provided in **Appendix A.4**. Together they exercise multi-table `JOIN`s (3–5 tables), correlated subqueries and `EXISTS`, `GROUP BY` / `HAVING`, CTEs, and window functions (`DENSE_RANK`, `LAG`, and trailing `SUM ... OVER` windows).
+The five non-trivial analytical queries exercise multi-table `JOIN`s (3–5 tables), correlated subqueries and `EXISTS`, `GROUP BY` / `HAVING`, CTEs, and window functions (`DENSE_RANK`, `LAG`, and trailing `SUM ... OVER` windows).
 
 **Table 8.** Analytical query methods and recorded results.
 
@@ -251,7 +248,7 @@ The access-path changes explain the larger reductions in the selective date-wind
 
 ### 5.9 Transactions
 
-The admin service creates a media row and its matching subtype within one Spring transaction (`@Transactional`). The integration test injects a subtype insert failure and checks that no orphan base row remains. Review writes use a `READ_COMMITTED` transaction and lock the media row with `SELECT … FOR UPDATE` before changing the interaction. Updating or deleting an existing review also checks its owner. The write then recalculates `COUNT(rating)` and the mean of non-null ratings before commit. Representative SQL transaction proof blocks are included in **Appendix A.5**.
+The admin service creates a media row and its matching subtype within one Spring transaction (`@Transactional`). The integration test injects a subtype insert failure and checks that no orphan base row remains. Review writes use a `READ_COMMITTED` transaction and lock the media row with `SELECT … FOR UPDATE` before changing the interaction. Updating or deleting an existing review also checks its owner. The write then recalculates `COUNT(rating)` and the mean of non-null ratings before commit.
 
 The loader and application compute averages using decimal-cast ratings and round at the stored two-decimal scale. An earlier audit identified two double-rounding discrepancies. For instance, `897 / 173` is just below `5.185` and correctly stores as `5.18`. An intermediate value of `5.1850` would have yielded `5.19`. Preserving precision until the final conversion resolved the discrepancies, and an integration test verifies this boundary.
 
@@ -269,7 +266,7 @@ The loader and application compute averages using decimal-cast ratings and round
 
 ### 5.10 Database privileges and `GRANT`/`REVOKE`
 
-Mediary authorizes Standard and Admin users within the application using `app_user.role`. Independently, MySQL roles group database-level privileges and allow grants on a role to be revised centrally [5]. The privilege SQL statements are listed in **Appendix A.6**. The experiment used separate reader and editor roles on a probe table in isolated `mediary_test_db`. The runner used freshly generated credentials and a private socket with TCP disabled.
+Mediary authorizes Standard and Admin users within the application using `app_user.role`. Independently, MySQL roles group database-level privileges and allow grants on a role to be revised centrally [5]. The experiment used separate reader and editor roles on a probe table in isolated `mediary_test_db`. The runner used freshly generated credentials and a private socket with TCP disabled.
 
 **Table 11.** Observed permissions in the MySQL privilege experiment.
 
@@ -378,326 +375,12 @@ The design and SQL evidence can be reproduced without changing the development d
 4. Oracle. (n.d.). [EXPLAIN statement](https://dev.mysql.com/doc/refman/8.0/en/explain.html). *MySQL 8.0 Reference Manual*. Accessed December 1, 2026.
 5. Oracle. (n.d.). [Using roles](https://dev.mysql.com/doc/refman/8.0/en/roles.html). *MySQL 8.0 Reference Manual*. Accessed December 1, 2026.
 
-### 8.2 Electronic submission artifacts (repository files)
+### 8.2 Electronic submission artifacts (GitHub repository)
+
+All source code, SQL scripts, synthetic data loaders, execution plan transcripts, and design files are available in the project GitHub repository: https://github.com/ekarakas48/Mediary
 
 - **Planning & contracts:** `README.md`, `docs/MASTER_ROADMAP.md`, `docs/TEAM_SPLIT.md`, `PROJECT_TRACKER.md`, `docs/API_CONTRACT.md`, `docs/SETUP.md`, `docs/LIVE_DATABASE_DEMO.md`.
 - **Schema & design:** `database/01_schema.sql`, `database/02_sample_data.sql`, `database/03_app_account.sql`, `docs/design/EER_EXPLANATION.md`, `docs/design/RELATIONAL_MODEL.md`, `docs/design/NORMALIZATION.md`, `docs/design/mediary_eer.mmd`, `docs/design/mediary_relational.mmd`, `docs/design/mediary_architecture.mmd`.
 - **SQL views, analytics, indexes, bulk loaders & proofs:** `database/04_idil_view_and_analytics.sql`, `database/05_idil_catalog_list_indexes.sql`, `database/ece/06_review_bulk_load.sql` through `database/ece/13_review_transaction_proof.sql`, `database/privileges/01_profiles.sql` through `04_cleanup.sql`.
 - **Recorded evidence & transcripts:** `docs/ECE_DB_EVIDENCE.md`, `docs/ECE_DB_EXPLAIN_ANALYZE.txt`, `docs/IDIL_DB_EVIDENCE.md`, `docs/MYSQL_PRIVILEGE_EVIDENCE.md`, `docs/MYSQL_PRIVILEGE_TRANSCRIPT.txt`.
 - **Application & automated tests:** `pom.xml`, `src/main/`, `src/test/`, `scripts/`.
-
----
-
-## Appendix A. Core SQL Implementation
-
-### A.1 Base table DDL (`database/01_schema.sql`)
-
-```sql
-CREATE TABLE IF NOT EXISTS app_user (
-  user_id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-  username VARCHAR(50) NOT NULL UNIQUE,
-  email VARCHAR(255) NOT NULL UNIQUE,
-  password_hash VARCHAR(255) NOT NULL,
-  role ENUM('Admin','Standard') NOT NULL DEFAULT 'Standard',
-  registration_date DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
-) ENGINE=InnoDB;
-
-CREATE TABLE IF NOT EXISTS media (
-  media_id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-  title VARCHAR(255) NOT NULL,
-  release_year SMALLINT UNSIGNED,
-  genre VARCHAR(80),
-  summary TEXT,
-  average_rating DECIMAL(4,2) NOT NULL DEFAULT 0.00,
-  total_vote_count INT UNSIGNED NOT NULL DEFAULT 0,
-  media_type ENUM('Movie','TV_Show','Book') NOT NULL,
-  CONSTRAINT chk_average_rating CHECK (average_rating BETWEEN 0 AND 10)
-) ENGINE=InnoDB;
-
-CREATE TABLE IF NOT EXISTS movie (
-  media_id BIGINT UNSIGNED PRIMARY KEY,
-  duration_minutes INT UNSIGNED NOT NULL,
-  director VARCHAR(255) NOT NULL,
-  CONSTRAINT chk_movie_duration CHECK (duration_minutes > 0),
-  CONSTRAINT fk_movie_media FOREIGN KEY (media_id)
-    REFERENCES media(media_id) ON DELETE CASCADE ON UPDATE CASCADE
-) ENGINE=InnoDB;
-
-CREATE TABLE IF NOT EXISTS tv_show (
-  media_id BIGINT UNSIGNED PRIMARY KEY,
-  season_count INT UNSIGNED NOT NULL,
-  episode_count INT UNSIGNED NOT NULL,
-  CONSTRAINT chk_season_count CHECK (season_count > 0),
-  CONSTRAINT chk_episode_count CHECK (episode_count > 0),
-  CONSTRAINT fk_tv_media FOREIGN KEY (media_id)
-    REFERENCES media(media_id) ON DELETE CASCADE ON UPDATE CASCADE
-) ENGINE=InnoDB;
-
-CREATE TABLE IF NOT EXISTS book (
-  media_id BIGINT UNSIGNED PRIMARY KEY,
-  page_count INT UNSIGNED NOT NULL,
-  author VARCHAR(255) NOT NULL,
-  publisher VARCHAR(255),
-  CONSTRAINT chk_page_count CHECK (page_count > 0),
-  CONSTRAINT fk_book_media FOREIGN KEY (media_id)
-    REFERENCES media(media_id) ON DELETE CASCADE ON UPDATE CASCADE
-) ENGINE=InnoDB;
-
-CREATE TABLE IF NOT EXISTS review (
-  review_id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-  user_id BIGINT UNSIGNED NOT NULL,
-  media_id BIGINT UNSIGNED NOT NULL,
-  rating TINYINT UNSIGNED NULL,
-  review_text TEXT,
-  status ENUM('Finished','In_Progress','Plan_to_Watch','Plan_to_Read') NOT NULL,
-  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  UNIQUE KEY uq_review_user_media (user_id, media_id),
-  CONSTRAINT chk_rating CHECK (rating IS NULL OR rating BETWEEN 1 AND 10),
-  CONSTRAINT fk_review_user FOREIGN KEY (user_id)
-    REFERENCES app_user(user_id) ON DELETE CASCADE ON UPDATE CASCADE,
-  CONSTRAINT fk_review_media FOREIGN KEY (media_id)
-    REFERENCES media(media_id) ON DELETE CASCADE ON UPDATE CASCADE
-) ENGINE=InnoDB;
-
-CREATE TABLE IF NOT EXISTS custom_list (
-  list_id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-  user_id BIGINT UNSIGNED NOT NULL,
-  list_name VARCHAR(150) NOT NULL,
-  description TEXT,
-  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  CONSTRAINT fk_list_user FOREIGN KEY (user_id)
-    REFERENCES app_user(user_id) ON DELETE CASCADE ON UPDATE CASCADE
-) ENGINE=InnoDB;
-
-CREATE TABLE IF NOT EXISTS list_item (
-  list_id BIGINT UNSIGNED NOT NULL,
-  media_id BIGINT UNSIGNED NOT NULL,
-  added_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (list_id, media_id),
-  CONSTRAINT fk_item_list FOREIGN KEY (list_id)
-    REFERENCES custom_list(list_id) ON DELETE CASCADE ON UPDATE CASCADE,
-  CONSTRAINT fk_item_media FOREIGN KEY (media_id)
-    REFERENCES media(media_id) ON DELETE CASCADE ON UPDATE CASCADE
-) ENGINE=InnoDB;
-```
-
-### A.2 SQL views
-
-```sql
--- View 1: Enriched catalog view (database/04_idil_view_and_analytics.sql)
-CREATE OR REPLACE VIEW v_media_catalog_enriched AS
-SELECT
-    m.media_id, m.title, m.media_type, m.release_year, m.genre,
-    m.average_rating, m.total_vote_count,
-    mv.director, mv.duration_minutes,
-    tv.season_count, tv.episode_count,
-    b.author, b.publisher, b.page_count,
-    COALESCE(lc.list_appearances, 0) AS list_appearances
-FROM media m
-LEFT JOIN movie mv ON mv.media_id = m.media_id
-LEFT JOIN tv_show tv ON tv.media_id = m.media_id
-LEFT JOIN book b ON b.media_id = m.media_id
-LEFT JOIN (
-    SELECT media_id, COUNT(*) AS list_appearances
-    FROM list_item
-    GROUP BY media_id
-) lc ON lc.media_id = m.media_id;
-
--- View 2: User library activity summary (database/ece/07_library_activity_view.sql)
-CREATE OR REPLACE VIEW v_library_activity AS
-SELECT u.user_id, u.username, m.media_type,
-       COUNT(*) AS entries,
-       SUM(r.status = 'Finished') AS finished_entries,
-       SUM(r.status = 'In_Progress') AS in_progress_entries,
-       SUM(r.status IN ('Plan_to_Read', 'Plan_to_Watch')) AS planned_entries,
-       COUNT(r.rating) AS rating_count,
-       ROUND(AVG(r.rating), 2) AS average_rating,
-       MAX(r.created_at) AS last_logged_at
-FROM review r
-JOIN app_user u ON u.user_id = r.user_id
-JOIN media m ON m.media_id = r.media_id
-GROUP BY u.user_id, u.username, m.media_type;
-```
-
-### A.3 Secondary indexes
-
-```sql
--- Catalog and custom list indexes (database/05_idil_catalog_list_indexes.sql)
-CREATE INDEX idx_media_type_genre_year_rating
-    ON media (media_type, genre, release_year, average_rating);
-CREATE INDEX idx_list_item_media_list
-    ON list_item (media_id, list_id);
-CREATE INDEX idx_custom_list_user_created
-    ON custom_list (user_id, created_at);
-
--- Review analytical indexes (database/ece/11_review_indexes.sql)
-CREATE INDEX idx_review_status_date_media_user_rating
-    ON review (status, created_at, media_id, user_id, rating);
-CREATE INDEX idx_review_user_status_media
-    ON review (user_id, status, media_id);
-```
-
-### A.4 Five non-trivial analytical SQL queries
-
-```sql
--- Query 1: Genre and media-type leaderboard (5-table JOIN + GROUP BY/HAVING + DENSE_RANK)
-SELECT
-    m.media_type, m.genre,
-    COUNT(DISTINCT m.media_id) AS title_count,
-    ROUND(AVG(m.average_rating), 2) AS avg_genre_rating,
-    COUNT(li.list_id) AS total_list_inclusions,
-    ROUND(AVG(mv.duration_minutes), 1) AS avg_movie_minutes,
-    ROUND(AVG(tv.season_count), 1) AS avg_tv_seasons,
-    ROUND(AVG(b.page_count), 1) AS avg_book_pages,
-    DENSE_RANK() OVER (
-        PARTITION BY m.media_type
-        ORDER BY AVG(m.average_rating) DESC, COUNT(li.list_id) DESC
-    ) AS genre_rank_in_type
-FROM media m
-LEFT JOIN movie mv ON mv.media_id = m.media_id
-LEFT JOIN tv_show tv ON tv.media_id = m.media_id
-LEFT JOIN book b ON b.media_id = m.media_id
-LEFT JOIN list_item li ON li.media_id = m.media_id
-WHERE m.genre IS NOT NULL
-GROUP BY m.media_type, m.genre
-HAVING COUNT(DISTINCT m.media_id) >= 5
-ORDER BY m.media_type ASC, genre_rank_in_type ASC;
-
--- Query 2: Most-curated above-average titles (4-table JOIN + correlated subquery + GROUP BY/HAVING)
-SELECT
-    m.media_id, m.title, m.media_type, m.genre, m.release_year, m.average_rating,
-    COUNT(DISTINCT cl.list_id) AS list_count,
-    COUNT(DISTINCT u.user_id) AS distinct_curators
-FROM media m
-JOIN list_item li ON li.media_id = m.media_id
-JOIN custom_list cl ON cl.list_id = li.list_id
-JOIN app_user u ON u.user_id = cl.user_id
-WHERE m.average_rating > (
-    SELECT AVG(m2.average_rating)
-    FROM media m2
-    WHERE m2.media_type = m.media_type
-      AND m2.average_rating > 0
-)
-GROUP BY m.media_id, m.title, m.media_type, m.genre, m.release_year, m.average_rating
-HAVING COUNT(DISTINCT u.user_id) >= 3
-ORDER BY distinct_curators DESC, list_count DESC, m.average_rating DESC
-LIMIT 20;
-
--- Query 3: Recent active reviewers (3-table JOIN + CTE + HAVING + DENSE_RANK)
-WITH activity AS (
-    SELECT u.user_id, u.username, COUNT(*) AS rated_completions,
-           COUNT(DISTINCT m.media_type) AS formats,
-           ROUND(AVG(r.rating), 2) AS average_rating
-    FROM review r
-    JOIN app_user u ON u.user_id = r.user_id
-    JOIN media m ON m.media_id = r.media_id
-    WHERE r.status = 'Finished' AND r.rating IS NOT NULL
-      AND r.created_at >= '2026-11-15' AND r.created_at < '2026-11-22'
-    GROUP BY u.user_id, u.username
-    HAVING COUNT(*) >= 2
-)
-SELECT DENSE_RANK() OVER (ORDER BY rated_completions DESC, formats DESC) AS activity_rank,
-       username, rated_completions, formats, average_rating
-FROM activity
-ORDER BY activity_rank, username
-LIMIT 8;
-
--- Query 4: Book completion by registration cohort (3-table JOIN + correlated EXISTS + GROUP BY/HAVING)
-SELECT YEAR(u.registration_date) AS registration_year,
-       QUARTER(u.registration_date) AS registration_quarter,
-       COUNT(DISTINCT u.user_id) AS cross_format_readers,
-       COUNT(*) AS book_entries,
-       SUM(r.status = 'Finished') AS books_finished,
-       ROUND(100 * SUM(r.status = 'Finished') / COUNT(*), 2) AS completion_pct
-FROM review r
-JOIN app_user u ON u.user_id = r.user_id
-JOIN media m ON m.media_id = r.media_id
-WHERE m.media_type = 'Book'
-  AND EXISTS (
-      SELECT 1 FROM review screen
-      JOIN media title ON title.media_id = screen.media_id
-      WHERE screen.user_id = r.user_id AND screen.status = 'Finished'
-        AND title.media_type IN ('Movie', 'TV_Show')
-  )
-GROUP BY YEAR(u.registration_date), QUARTER(u.registration_date)
-HAVING COUNT(DISTINCT u.user_id) >= 30
-ORDER BY registration_year, registration_quarter;
-
--- Query 5: Weekly rating trends (CTE + LAG + vote-weighted 4-week rolling window)
-WITH weekly AS (
-    SELECT m.media_type,
-           DATE_SUB(DATE(r.created_at), INTERVAL WEEKDAY(r.created_at) DAY) AS week_start,
-           COUNT(r.rating) AS votes, SUM(r.rating) AS points
-    FROM review r
-    JOIN media m ON m.media_id = r.media_id
-    WHERE r.status = 'Finished' AND r.rating IS NOT NULL
-      AND r.created_at >= '2026-10-26' AND r.created_at < '2026-11-30'
-    GROUP BY m.media_type, week_start
-)
-SELECT media_type, week_start, votes,
-       ROUND(points / votes, 2) AS weekly_rating,
-       ROUND(points / votes - LAG(points / votes) OVER (
-           PARTITION BY media_type ORDER BY week_start
-       ), 2) AS change_from_previous_week,
-       ROUND(SUM(points) OVER trailing_weeks / SUM(votes) OVER trailing_weeks, 2) AS trailing_rating
-FROM weekly
-WINDOW trailing_weeks AS (
-    PARTITION BY media_type ORDER BY week_start ROWS BETWEEN 3 PRECEDING AND CURRENT ROW
-)
-ORDER BY media_type, week_start;
-```
-
-### A.5 Transaction (`COMMIT` / `ROLLBACK`) and aggregate update pattern (`database/ece/13_review_transaction_proof.sql`)
-
-```sql
--- Atomic review insert + aggregate recalculation (COMMIT)
-START TRANSACTION;
-SELECT media_id, total_vote_count, average_rating
-INTO locked_media, before_count, before_average
-FROM media WHERE media_id = probe_media FOR UPDATE;
-
-INSERT INTO review (user_id, media_id, status, rating)
-VALUES (probe_user, probe_media, 'Finished', 8);
-
-SELECT COUNT(rating), COALESCE(AVG(CAST(rating AS DECIMAL(14,12))), 0)
-INTO actual_count, actual_average
-FROM review WHERE media_id = probe_media;
-
-UPDATE media
-SET total_vote_count = actual_count, average_rating = actual_average
-WHERE media_id = probe_media;
-COMMIT;
-
--- Staged rating clear reverted via ROLLBACK
-START TRANSACTION;
-SELECT media_id INTO locked_media FROM media WHERE media_id = probe_media FOR UPDATE;
-UPDATE review SET rating = NULL WHERE user_id = probe_user AND media_id = probe_media;
-SELECT COUNT(rating), COALESCE(AVG(CAST(rating AS DECIMAL(14,12))), 0)
-INTO actual_count, actual_average
-FROM review WHERE media_id = probe_media;
-UPDATE media
-SET total_vote_count = actual_count, average_rating = actual_average
-WHERE media_id = probe_media;
-ROLLBACK;
-```
-
-### A.6 Database roles and `GRANT` / `REVOKE` (`database/03_app_account.sql` & `database/privileges/`)
-
-```sql
--- Least-privilege runtime account (database/03_app_account.sql)
-CREATE USER 'mediary_user'@'localhost' IDENTIFIED BY RANDOM PASSWORD;
-GRANT SELECT, INSERT, UPDATE, DELETE ON mediary_db.* TO 'mediary_user'@'localhost';
-
--- Role-based privilege proof (database/privileges/01_profiles.sql, 02 & 03)
-CREATE ROLE 'mediary_evidence_reader', 'mediary_evidence_editor';
-GRANT SELECT ON mediary_test_db.privilege_probe TO 'mediary_evidence_reader';
-GRANT SELECT, INSERT, UPDATE ON mediary_test_db.privilege_probe TO 'mediary_evidence_editor';
-GRANT 'mediary_evidence_reader' TO 'priv_reader'@'localhost';
-GRANT 'mediary_evidence_editor' TO 'priv_editor'@'localhost';
-SET DEFAULT ROLE 'mediary_evidence_reader' TO 'priv_reader'@'localhost';
-SET DEFAULT ROLE 'mediary_evidence_editor' TO 'priv_editor'@'localhost';
-
--- Grant and subsequently revoke UPDATE on the reader role
-GRANT UPDATE ON mediary_test_db.privilege_probe TO 'mediary_evidence_reader';
-REVOKE UPDATE ON mediary_test_db.privilege_probe FROM 'mediary_evidence_reader';
-```
