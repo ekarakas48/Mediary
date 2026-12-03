@@ -2,15 +2,22 @@
 USE mediary_test_db;
 SET @load_started = NOW(6);
 
-CREATE TEMPORARY TABLE ece_numbers (n INT PRIMARY KEY);
-INSERT INTO ece_numbers (n)
+-- The demo enables balanced names in this session. Evidence runs retain the original names.
+CREATE TEMPORARY TABLE ece_numbers (
+    n INT PRIMARY KEY, fixture_username VARCHAR(50) NOT NULL, fixture_title VARCHAR(255) NOT NULL
+);
+INSERT INTO ece_numbers (n, fixture_username, fixture_title)
 WITH digits AS (
     SELECT 0 AS d UNION ALL SELECT 1 UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4
     UNION ALL SELECT 5 UNION ALL SELECT 6 UNION ALL SELECT 7 UNION ALL SELECT 8 UNION ALL SELECT 9
+), numbers AS (
+    SELECT a.d + b.d * 10 + c.d * 100 + e.d * 1000 AS n
+    FROM digits a CROSS JOIN digits b CROSS JOIN digits c CROSS JOIN digits e
 )
-SELECT a.d + b.d * 10 + c.d * 100 + e.d * 1000
-FROM digits a CROSS JOIN digits b CROSS JOIN digits c CROSS JOIN digits e
-WHERE a.d + b.d * 10 + c.d * 100 + e.d * 1000 < 2500;
+SELECT n,
+       CONCAT(IF(@mediary_demo_balanced_names = 1 AND MOD(n, 2) = 1, 'idil_fixture_', 'ece_fixture_'), n),
+       CONCAT(IF(@mediary_demo_balanced_names = 1 AND MOD(n, 2) = 1, 'IDIL', 'ECE'), ' Fixture Title ', n)
+FROM numbers WHERE n < 2500;
 
 CREATE TEMPORARY TABLE ece_users (n INT PRIMARY KEY, user_id BIGINT UNSIGNED NOT NULL UNIQUE);
 CREATE TEMPORARY TABLE ece_media (n INT PRIMARY KEY, media_id BIGINT UNSIGNED NOT NULL UNIQUE,
@@ -18,38 +25,38 @@ CREATE TEMPORARY TABLE ece_media (n INT PRIMARY KEY, media_id BIGINT UNSIGNED NO
 
 START TRANSACTION;
 INSERT INTO app_user (username, email, password_hash, registration_date)
-SELECT CONCAT('ece_fixture_', n.n), CONCAT('ece_fixture_', n.n, '@example.test'),
+SELECT n.fixture_username, CONCAT(n.fixture_username, '@example.test'),
        'disabled-synthetic-account',
        DATE_ADD('2024-01-01', INTERVAL MOD(CRC32(CONCAT('registered:', n.n)), 366) DAY)
 FROM ece_numbers n
 WHERE NOT EXISTS (
-    SELECT 1 FROM app_user u WHERE u.username = CONCAT('ece_fixture_', n.n)
-       AND u.email = CONCAT('ece_fixture_', n.n, '@example.test')
+    SELECT 1 FROM app_user u WHERE u.username = n.fixture_username
+       AND u.email = CONCAT(n.fixture_username, '@example.test')
 );
 SET @users_inserted = ROW_COUNT();
 
 INSERT INTO media (title, release_year, genre, summary, media_type)
-SELECT CONCAT('ECE Fixture Title ', n.n), 1975 + MOD(n.n, 50),
+SELECT n.fixture_title, 1975 + MOD(n.n, 50),
        ELT(1 + MOD(FLOOR(n.n / 3), 5), 'Drama', 'Mystery', 'Fantasy', 'History', 'Comedy'),
        '[ECE_REVIEW_FIXTURE_V1]', ELT(1 + MOD(n.n, 3), 'Movie', 'TV_Show', 'Book')
 FROM ece_numbers n
 WHERE n.n < 1000
   AND NOT EXISTS (
       SELECT 1 FROM media m
-      WHERE m.title = CONCAT('ECE Fixture Title ', n.n) AND m.summary = '[ECE_REVIEW_FIXTURE_V1]'
+      WHERE m.title = n.fixture_title AND m.summary = '[ECE_REVIEW_FIXTURE_V1]'
   );
 SET @media_inserted = ROW_COUNT();
 
 INSERT INTO ece_users
 SELECT n.n, u.user_id
 FROM ece_numbers n JOIN app_user u
-  ON u.username = CONCAT('ece_fixture_', n.n)
- AND u.email = CONCAT('ece_fixture_', n.n, '@example.test');
+  ON u.username = n.fixture_username
+ AND u.email = CONCAT(n.fixture_username, '@example.test');
 
 INSERT INTO ece_media
 SELECT n.n, m.media_id, m.media_type
 FROM ece_numbers n JOIN media m
-  ON m.title = CONCAT('ECE Fixture Title ', n.n) AND m.summary = '[ECE_REVIEW_FIXTURE_V1]'
+  ON m.title = n.fixture_title AND m.summary = '[ECE_REVIEW_FIXTURE_V1]'
 WHERE n.n < 1000;
 
 INSERT INTO movie (media_id, duration_minutes, director)

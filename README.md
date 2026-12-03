@@ -23,3 +23,31 @@ My Library, and My Lists. The signed-in
 - [Ece’s review analytics and transaction evidence](docs/ECE_DB_EVIDENCE.md)
 - [İdil’s catalog and list analytics](docs/IDIL_DB_EVIDENCE.md)
 - [MySQL privilege demonstration](docs/MYSQL_PRIVILEGE_EVIDENCE.md)
+
+
+## Live Database Demo (250,000+ Records)
+
+Mediary has two independent runtime configurations:
+
+| Environment | Spring Boot | MySQL Database |
+|---|---|---|
+| Development | http://localhost:8080 | mediary_db (3306) |
+| Large-Scale Demo | http://localhost:8081 | mediary_demo_db (33318) |
+
+### Running the Large-Scale Demo
+
+To create and populate the demo database:
+
+```bash
+bash scripts/setup-live-demo.sh
+```
+
+To start Mediary with the demo database:
+
+```bash
+bash scripts/run-demo-app.sh
+```
+
+The demo database contains over 250,000 synthetic reviews.
+
+For detailed instructions, see [Live Database Demo](docs/LIVE_DATABASE_DEMO.md).
